@@ -377,8 +377,27 @@ public partial class PolyTouchControls : CanvasLayer
 		if (token.StartsWith("polytoria://", StringComparison.OrdinalIgnoreCase))
 			token = token.Substring(12).TrimStart('/');
 
-		if (token.StartsWith("join/", StringComparison.OrdinalIgnoreCase))
-			token = token.Substring(5);
+		// Accept polytoria://client/<token>, polytoria://join/<token> and
+		// ...?token=<token>.
+		int queryAt = token.IndexOf('?');
+		if (queryAt >= 0)
+		{
+			string query = token.Substring(queryAt + 1);
+			token = token.Substring(0, queryAt);
+			foreach (string pair in query.Split('&'))
+			{
+				if (pair.StartsWith("token=", StringComparison.OrdinalIgnoreCase))
+					token = Uri.UnescapeDataString(pair.Substring(6));
+			}
+		}
+
+		foreach (string prefix in new[] { "client/", "join/" })
+		{
+			if (token.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+				token = token.Substring(prefix.Length);
+		}
+
+		token = token.Trim('/');
 
 		// Look the game entry up first. Hiding the launcher/browser before this
 		// would leave a blank screen if the entry cannot be found.
