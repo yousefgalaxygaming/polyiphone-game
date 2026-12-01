@@ -91,7 +91,13 @@ public partial class AppEntry : Node
 			Node app = Globals.Singleton.SwitchEntry(entry);
 			if (app is ClientEntry ce)
 			{
-				ce.Entry();
+				// polyiphone: on iOS the launcher (PolyTouchControls) starts the
+				// game when the player picks a game, so do not connect to a
+				// server on startup.
+				if (!OS.HasFeature("ios"))
+				{
+					ce.Entry();
+				}
 			}
 			QueueFree();
 		}).CallDeferred();

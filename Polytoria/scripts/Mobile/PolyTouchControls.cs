@@ -31,7 +31,7 @@ public partial class PolyTouchControls : CanvasLayer
 
 	public override void _Ready()
 	{
-		Layer = 128;
+		Layer = 1000;
 		ProcessMode = ProcessModeEnum.Always;
 		Input.MouseMode = Input.MouseModeEnum.Visible;
 
