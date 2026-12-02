@@ -619,15 +619,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ ! -f "Polytoria/scripts/Mobile/PolyTouchControls.cs" ]; then
-            echo "::error::Polytoria/scripts/Mobile/PolyTouchControls.cs not found!"
+          if [ ! -f "Polytoria/scripts/mobile/PolyTouchControls.cs" ]; then
+            echo "::error::Polytoria/scripts/mobile/PolyTouchControls.cs not found!"
             exit 1
           fi
           sed -i '' '/PolyTouchControls=/d' Polytoria/project.godot
           if ! grep -q '^\[autoload\]' Polytoria/project.godot; then
             printf '\n[autoload]\n' >> Polytoria/project.godot
           fi
-          awk '/^\[autoload\]/ { print; print "PolyTouchControls=\"*res://scripts/Mobile/PolyTouchControls.cs\""; next } { print }' \
+          awk '/^\[autoload\]/ { print; print "PolyTouchControls=\"*res://scripts/mobile/PolyTouchControls.cs\""; next } { print }' \
             Polytoria/project.godot > Polytoria/project.godot.tmp
           mv Polytoria/project.godot.tmp Polytoria/project.godot
           grep -A 5 '^\[autoload\]' Polytoria/project.godot
