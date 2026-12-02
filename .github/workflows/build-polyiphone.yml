@@ -356,7 +356,9 @@ jobs:
           READY_NEW = (
               '\t\tSetStatusText("Loading...");\n'
               "\t\tAddMobileTagline();\n"
-              "\t\tVisible = true;\n"
+              # On iOS the launcher is the first screen; the loading screen
+              # appears only once a game starts (see the second patch below).
+              '\t\tVisible = !OS.HasFeature("ios");\n'
           )
 
           METHOD_ANCHOR = "\tprivate void OnGameIconLoaded(Resource resource)\n"
@@ -387,7 +389,7 @@ jobs:
               # (old, new, expected occurrences)
               (
                   'SetStatusText("Waiting for server...");',
-                  'SetStatusText("Loading...");',
+                  'SetStatusText("Loading...");\n\t\tif (!_entry.NetworkService.IsServer)\n\t\t{\n\t\t\tVisible = true;\n\t\t}',
                   1,  # the second one in NetworkEssentialsReady(); _Ready() is handled above
               ),
               (
