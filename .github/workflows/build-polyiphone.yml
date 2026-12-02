@@ -928,11 +928,27 @@ jobs:
           cp godot_apple_embedded.pck "$APP_PATH/"
           rm -rf "$APP_PATH/_CodeSignature"
 
-          # Embed the NativeAOT C# library where Godot looks for it.
+          # Embed the NativeAOT C# library where Godot looks for it, as a proper
+          # Polytoria.framework (iOS and sideload signers handle a framework
+          # bundle more reliably than a loose .dylib).
           if [ -f aot/Polytoria.dylib ]; then
-            mkdir -p "$APP_PATH/Frameworks"
-            cp aot/Polytoria.dylib "$APP_PATH/Frameworks/Polytoria.dylib"
-            echo "Embedded Polytoria.dylib in $APP_PATH/Frameworks"
+            FW="$APP_PATH/Frameworks/Polytoria.framework"
+            rm -rf "$APP_PATH/Frameworks/Polytoria.dylib" "$FW"
+            mkdir -p "$FW"
+            cp aot/Polytoria.dylib "$FW/Polytoria"
+            install_name_tool -id "@rpath/Polytoria.framework/Polytoria" "$FW/Polytoria"
+            PB=/usr/libexec/PlistBuddy
+            "$PB" -c "Add :CFBundleExecutable string Polytoria" \
+                  -c "Add :CFBundleIdentifier string com.yousef.polyiphone.polytoria" \
+                  -c "Add :CFBundleName string Polytoria" \
+                  -c "Add :CFBundlePackageType string FMWK" \
+                  -c "Add :CFBundleShortVersionString string 1.0" \
+                  -c "Add :CFBundleVersion string 1" \
+                  -c "Add :MinimumOSVersion string 15.0" \
+                  "$FW/Info.plist" > /dev/null
+            plutil -lint "$FW/Info.plist"
+            lipo -info "$FW/Polytoria"
+            echo "Embedded Polytoria.framework in $APP_PATH/Frameworks"
           else
             echo "::warning::aot/Polytoria.dylib missing; packaging without it (the app will crash on launch)."
           fi
