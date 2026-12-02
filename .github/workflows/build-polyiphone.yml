@@ -3,7 +3,7 @@ name: Build polyiphone IPA
 on: [workflow_dispatch]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-polyiphone
@@ -1013,6 +1013,30 @@ jobs:
           name: polyiphone-ipa
           path: build/ios/polyiphone.ipa
           if-no-files-found: error
+
+      # Also publish the IPA as a plain download (no zip) on the Releases page.
+      # This step can never fail the run: any problem is shown as a warning.
+      - name: Publish IPA to Releases (no zip)
+        if: success()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e +o pipefail
+          TAG="latest-ipa"
+          IPA="build/ios/polyiphone.ipa"
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" \
+              --title "Latest polyiphone IPA" \
+              --notes "The newest unsigned polyiphone.ipa. Replaced on every successful build." \
+              || echo "::warning::Could not create the release (the zip artifact is still available)."
+          fi
+          if gh release upload "$TAG" "$IPA" --clobber; then
+            echo "IPA published: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+          else
+            echo "::warning::Could not upload the IPA to Releases (the zip artifact is still available)."
+          fi
+          exit 0
 
       - name: Upload Build Logs
         if: failure()
