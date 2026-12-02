@@ -391,13 +391,15 @@ public partial class PolyTouchControls : CanvasLayer
 			}
 		}
 
-		foreach (string prefix in new[] { "client/", "join/" })
-		{
-			if (token.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-				token = token.Substring(prefix.Length);
-		}
-
-		token = token.Trim('/');
+		// Polytoria game links look like polytoria://<type>/<token>[/<map>]
+		// (for example "client", "clientbeta"). The token is the second part.
+		string[] parts = token.Split('/', StringSplitOptions.RemoveEmptyEntries);
+		if (parts.Length >= 2)
+			token = parts[1];
+		else if (parts.Length == 1)
+			token = parts[0];
+		else
+			token = "";
 
 		// Look the game entry up first. Hiding the launcher/browser before this
 		// would leave a blank screen if the entry cannot be found.
