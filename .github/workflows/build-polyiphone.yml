@@ -758,7 +758,7 @@ jobs:
 
           dotnet publish "$CSPROJ" -c ExportRelease -r ios-arm64 --self-contained true \
             -p:GodotTargetPlatform=ios -p:PT_BUILD_TARGET=MOBILE \
-            -p:DefineConstants="ALLOW_SELFHOST;CLIENT;MOBILE" \
+            -p:DefineConstants="ALLOW_SELFHOST%3BCLIENT%3BMOBILE" \
             -o "$AOT_DIR" 2>&1 | tee "$RUNNER_TEMP/aot_publish.log"
           PUBLISH_RC=${PIPESTATUS[0]}
 
