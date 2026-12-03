@@ -494,12 +494,26 @@ jobs:
 
           @interface PolyWebDelegate : NSObject <WKNavigationDelegate, WKUIDelegate>
           - (void)closeTapped;
+          - (void)backTapped;
+          - (void)forwardTapped;
           @end
 
           @implementation PolyWebDelegate
 
           - (void)closeTapped {
               poly_hide_polydroid_web();
+          }
+
+          - (void)backTapped {
+              if (gWebView.canGoBack) {
+                  [gWebView goBack];
+              }
+          }
+
+          - (void)forwardTapped {
+              if (gWebView.canGoForward) {
+                  [gWebView goForward];
+              }
           }
 
           // Catch polytoria:// links (game launch) and hand them to the game.
@@ -562,6 +576,22 @@ jobs:
                             forControlEvents:UIControlEventTouchUpInside];
                       [gContainer addSubview:closeButton];
 
+                      UIButton *backButton = [UIButton buttonWithType:UIButtonTypeSystem];
+                      [backButton setTitle:@"Back" forState:UIControlStateNormal];
+                      backButton.translatesAutoresizingMaskIntoConstraints = NO;
+                      [backButton addTarget:gDelegate
+                                     action:@selector(backTapped)
+                           forControlEvents:UIControlEventTouchUpInside];
+                      [gContainer addSubview:backButton];
+
+                      UIButton *forwardButton = [UIButton buttonWithType:UIButtonTypeSystem];
+                      [forwardButton setTitle:@"Forward" forState:UIControlStateNormal];
+                      forwardButton.translatesAutoresizingMaskIntoConstraints = NO;
+                      [forwardButton addTarget:gDelegate
+                                        action:@selector(forwardTapped)
+                              forControlEvents:UIControlEventTouchUpInside];
+                      [gContainer addSubview:forwardButton];
+
                       gWebView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:config];
                       gWebView.navigationDelegate = gDelegate;
                       gWebView.UIDelegate = gDelegate;
@@ -574,6 +604,12 @@ jobs:
                           [closeButton.topAnchor constraintEqualToAnchor:safe.topAnchor constant:4.0],
                           [closeButton.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:12.0],
                           [closeButton.heightAnchor constraintEqualToConstant:36.0],
+                          [backButton.topAnchor constraintEqualToAnchor:closeButton.topAnchor],
+                          [backButton.leadingAnchor constraintEqualToAnchor:closeButton.trailingAnchor constant:24.0],
+                          [backButton.heightAnchor constraintEqualToConstant:36.0],
+                          [forwardButton.topAnchor constraintEqualToAnchor:closeButton.topAnchor],
+                          [forwardButton.leadingAnchor constraintEqualToAnchor:backButton.trailingAnchor constant:24.0],
+                          [forwardButton.heightAnchor constraintEqualToConstant:36.0],
                           [gWebView.topAnchor constraintEqualToAnchor:closeButton.bottomAnchor constant:4.0],
                           [gWebView.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
                           [gWebView.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
