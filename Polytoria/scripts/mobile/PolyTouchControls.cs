@@ -9,10 +9,18 @@ public partial class PolyTouchControls : CanvasLayer
 	// The native bridge lives in the app executable. NativeAOT cannot resolve
 	// [DllImport("__Internal")] from inside Polytoria.dylib, which made the
 	// Polytoria button fall back to Safari. Look the functions up by name instead.
+	[DllImport("libSystem.dylib", EntryPoint = "dlsym")]
+	private static extern IntPtr dlsym(IntPtr handle, [MarshalAs(UnmanagedType.LPUTF8Str)] string symbol);
+
 	private static IntPtr NativeSym(string name)
 	{
 		if (NativeLibrary.TryGetExport(NativeLibrary.GetMainProgramHandle(), name, out IntPtr address))
 			return address;
+
+		// Second try: search every loaded image (RTLD_DEFAULT is -2 on Apple platforms).
+		IntPtr found = dlsym(new IntPtr(-2), name);
+		if (found != IntPtr.Zero)
+			return found;
 		throw new EntryPointNotFoundException("native function not found: " + name);
 	}
 
