@@ -6,9 +6,54 @@ using Godot;
 
 public partial class PolyTouchControls : CanvasLayer
 {
-	[DllImport("__Internal")] private static extern void poly_show_polydroid_web();
-	[DllImport("__Internal")] private static extern void poly_hide_polydroid_web();
-	[DllImport("__Internal")] private static extern IntPtr poly_pop_deeplink();
+	// The native bridge lives in the app executable. NativeAOT cannot resolve
+	// [DllImport("__Internal")] from inside Polytoria.dylib, which made the
+	// Polytoria button fall back to Safari. Look the functions up by name instead.
+	private static IntPtr NativeSym(string name)
+	{
+		if (NativeLibrary.TryGetExport(NativeLibrary.GetMainProgramHandle(), name, out IntPtr address))
+			return address;
+		throw new EntryPointNotFoundException("native function not found: " + name);
+	}
+
+	private static unsafe void poly_show_polydroid_web()
+	{
+		((delegate* unmanaged<void>)NativeSym("poly_show_polydroid_web"))();
+	}
+
+	private static unsafe void poly_hide_polydroid_web()
+	{
+		((delegate* unmanaged<void>)NativeSym("poly_hide_polydroid_web"))();
+	}
+
+	private static unsafe IntPtr poly_pop_deeplink()
+	{
+		return ((delegate* unmanaged<IntPtr>)NativeSym("poly_pop_deeplink"))();
+	}
+
+	private static readonly Color Orange = new Color(1.0f, 0.55f, 0.10f, 1f);
+	private static readonly Color OrangeDark = new Color(0.80f, 0.38f, 0.05f, 1f);
+
+	// Bigger text and buttons for the launcher and settings screens.
+	private static Theme BigTheme(int fontSize)
+	{
+		Theme theme = new Theme { DefaultFontSize = fontSize };
+		foreach (string state in new[] { "normal", "hover", "pressed", "focus" })
+		{
+			StyleBoxFlat box = new StyleBoxFlat { BgColor = state == "pressed" ? OrangeDark : Orange };
+			box.SetCornerRadiusAll(28);
+			box.ContentMarginLeft = 24;
+			box.ContentMarginRight = 24;
+			box.ContentMarginTop = 14;
+			box.ContentMarginBottom = 14;
+			theme.SetStylebox(state, "Button", box);
+		}
+		theme.SetColor("font_color", "Button", new Color(0.12f, 0.06f, 0f, 1f));
+		theme.SetColor("font_hover_color", "Button", new Color(0.12f, 0.06f, 0f, 1f));
+		theme.SetColor("font_pressed_color", "Button", new Color(1f, 1f, 1f, 1f));
+		theme.SetColor("font_color", "Label", new Color(0.95f, 0.95f, 0.97f, 1f));
+		return theme;
+	}
 
 	private Control _root, _stickBase, _stickKnob;
 	private CircleBtn _jumpBtn, _sprintBtn, _eBtn;
@@ -106,46 +151,29 @@ public partial class PolyTouchControls : CanvasLayer
 			"panel",
 			new StyleBoxFlat { BgColor = new Color(0.071f, 0.075f, 0.094f, 1f) }
 		);
+		_launcher.Theme = BigTheme(40);
 		_root.AddChild(_launcher);
 
 		CenterContainer center = new CenterContainer();
 		_launcher.AddChild(center);
 
 		VBoxContainer stack = new VBoxContainer();
-		stack.AddThemeConstantOverride("separation", 14);
+		stack.AddThemeConstantOverride("separation", 36);
 		center.AddChild(stack);
 
 		Button polyButton = new Button
 		{
 			Text = "Polytoria",
-			CustomMinimumSize = new Vector2(240f, 48f)
+			CustomMinimumSize = new Vector2(620f, 130f)
 		};
-		polyButton.AddThemeFontSizeOverride("font_size", 17);
-		polyButton.AddThemeColorOverride("font_color", new Color(0.08f, 0.10f, 0.18f, 1f));
-
-		StyleBoxFlat polyStyle = new StyleBoxFlat
-		{
-			BgColor = new Color(0.706f, 0.773f, 1f, 1f)
-		};
-		polyStyle.SetCornerRadiusAll(24);
-		polyButton.AddThemeStyleboxOverride("normal", polyStyle);
 		polyButton.Pressed += OpenWeb;
 		stack.AddChild(polyButton);
 
 		Button settingsButton = new Button
 		{
 			Text = "⚙ Settings",
-			CustomMinimumSize = new Vector2(240f, 44f)
+			CustomMinimumSize = new Vector2(620f, 130f)
 		};
-		settingsButton.AddThemeFontSizeOverride("font_size", 15);
-		settingsButton.AddThemeColorOverride("font_color", new Color(0.85f, 0.87f, 0.92f, 1f));
-
-		StyleBoxFlat settingsStyle = new StyleBoxFlat
-		{
-			BgColor = new Color(0.165f, 0.176f, 0.216f, 1f)
-		};
-		settingsStyle.SetCornerRadiusAll(22);
-		settingsButton.AddThemeStyleboxOverride("normal", settingsStyle);
 		settingsButton.Pressed += () => { _settings.Visible = true; };
 		stack.AddChild(settingsButton);
 	}
@@ -160,6 +188,7 @@ public partial class PolyTouchControls : CanvasLayer
 			"panel",
 			new StyleBoxFlat { BgColor = new Color(0.071f, 0.075f, 0.094f, 1f) }
 		);
+		_settings.Theme = BigTheme(30);
 		_root.AddChild(_settings);
 
 		CenterContainer center = new CenterContainer();
@@ -167,13 +196,13 @@ public partial class PolyTouchControls : CanvasLayer
 
 		VBoxContainer box = new VBoxContainer
 		{
-			CustomMinimumSize = new Vector2(360f, 0f)
+			CustomMinimumSize = new Vector2(900f, 0f)
 		};
-		box.AddThemeConstantOverride("separation", 12);
+		box.AddThemeConstantOverride("separation", 22);
 		center.AddChild(box);
 
 		Button backButton = new Button { Text = "← Settings" };
-		backButton.AddThemeFontSizeOverride("font_size", 18);
+		backButton.AddThemeFontSizeOverride("font_size", 34);
 		backButton.Pressed += () => { _settings.Visible = false; };
 		box.AddChild(backButton);
 
