@@ -1,41 +1,89 @@
-polyiphoneisAn unofficial, native iOS & iPadOS port of the open-source Polytoria Godot C# client—built to run natively on ARM64 iPhones and iPads without emulators or desktop translation layers.
+# polyiphone
 
-NOTE: THIS APP IS IN BETA AND STILL NOT RELEASED,SO YOU NEED TO WAIT TO RELEASE
+An unofficial, community-made iOS and iPadOS port of the open-source
+[Polytoria](https://polytoria.com) Godot client, built so Polytoria can run
+natively on ARM64 iPhones and iPads, without emulators or desktop translation
+layers.
 
-Features
-	•	Polydroid-Inspired Launcher & Browser (WKWebView): Launches directly into a clean dark-mode launcher (Polytoria and Settings) with an integrated native iOS web browser to log in, browse Worlds, customize your Avatar, and launch games.
-	•	Automatic polytoria:// Deep-Link Interception: Catches polytoria:// game launch links from the in-app browser and hands the session token straight into Polytoria's Godot C# client (ClientEntry).
-	•	Customizable Mobile Touch HUD:
-	•	Floating Left-Thumb Joystick: Appears wherever your left thumb touches on the left side of the screen.
-	•	Right-Thumb Camera Look: Drag anywhere on the right side of the screen to rotate the camera smoothly.
-	•	Action & Hotbar Controls: Dedicated circular Jump (↑), Sprint (Shift), Interact (E), bottom 1 / 2/ 3 item slots, and custom key buttons (F, Q, R, C).
-	•	In-App Performance & Control Settings:
-	•	Client Settings: Toggle between 720p and 1080p 3D render scaling, cap Max FPS (60 / 120 / 144 FPS), and toggle a live FPS stats overlay.
-	•	Controls Settings: Adjust Camera sensitivity (0.5x – 5.0x) and spawn extra on-screen key buttons on demand.
-	•	Native Apple Silicon / ARM64 Execution: Compiled directly for iOS (arm64) using .NET 10, Godot 4.7.2, and Xcode.
+> **Status: early beta, work in progress.** The app builds, opens, shows its
+> launcher and signs you in through an in-app browser. Joining a game does not
+> work yet. See [Current status](#current-status).
 
+> **Not affiliated with Polytoria.** polyiphone is an independent fan project.
+> It is not made, endorsed or supported by Polytoria. Polytoria's name, logos
+> and other brand assets belong to them and are not part of this repository.
 
+## Features
 
-Building the .ipa via GitHub Actions
-This repository includes an automated macOS cloud build workflow (.github/workflows/build-polyiphone.yml) that compiles the C# assembly, exports the iOS Xcode project, links native iOS WebKitbridges, and outputs an unsigned polyiphone.ipa:
-	1.	Open the Actions tab in this repository.
-	2.	Select Build polyiphone IPA from the left sidebar.
-	3.	Click Run workflow > Run workflow.
-	4.	Once the build completes, download polyiphone-ipa from the Artifacts section at the bottom of the workflow run.
-	5.	Extract polyiphone.ipa and sign/install it on your iPhone or iPad using your preferred sideloading tool (such as SideStore, AltStore, Sideloadly, Feather, ESign, or KSign).
+- **Launcher.** The app opens straight to a simple launcher with **Polytoria**
+  and **Settings** buttons. It does not connect to any server when it starts.
+- **In-app browser.** The Polytoria button opens polytoria.com inside the app
+  (a native `WKWebView`) with Back, Forward and Close buttons, so you can sign
+  in, browse worlds and press Play without leaving the app.
+- **Game-link hand-off.** The browser catches `polytoria://` game links and
+  passes the session token to the Polytoria client (`ClientEntry`).
+- **Touch controls.** A floating left-thumb joystick, right-thumb camera look,
+  Jump, Sprint and Interact buttons, a three-slot hotbar and extra key buttons
+  (F, Q, R, C).
+- **Settings.** 720p / 1080p render scale, max FPS (60 / 120 / 144), a live FPS
+  overlay and camera sensitivity.
+- **Native ARM64.** Built for iOS (arm64) with .NET 10 NativeAOT, Godot 4.7.2
+  and Xcode.
 
+## Current status
 
+| Part | State |
+| --- | --- |
+| Build and IPA packaging | Working |
+| App opens, launcher shows | Working |
+| In-app browser and sign-in | Working |
+| `polytoria://` link hand-off | Working |
+| Joining a game | **Not working yet** |
 
-Project Structure
-	•	PolyTouchControls.cs — Godot C# CanvasLayer implementing the dark-mode launcher, Client/Controls settings menu, polytoria:// token handoff, and multi-touch mobile HUD.
-	•	.github/workflows/build-polyiphone.yml — GitHub Actions macOS build pipeline that prepares Godot 4.7.2 iOS C# export templates, compiles the .NET 10 project, injects Objective-C++ WKWebView / iOS SDK compatibility stubs (ios26_stubs.m), and packages polyiphone.ipa.
-	•	Polytoria/ — Open-source Polytoria Godot client engine files.
+Joining a game stops with *"Client Connector component missing"*. The public
+Polytoria source has an empty slot for the "Client Connector", the part that
+turns the login token into a game-server address, and Polytoria has not
+published its implementation. Until the details are available, polyiphone
+cannot connect to game servers.
 
+## Building the IPA
 
+The repository includes a macOS GitHub Actions workflow that builds an
+**unsigned** `polyiphone.ipa`:
 
-License & Acknowledgments
+1. Open the **Actions** tab.
+2. Choose **Build polyiphone IPA** in the sidebar.
+3. Click **Run workflow**.
+4. When it finishes, download `polyiphone-ipa` from the run's **Artifacts**.
+5. Unzip it and sign and install `polyiphone.ipa` yourself with a sideloading
+   tool such as SideStore, AltStore, Sideloadly, Feather or ESign.
 
+## Project structure
 
-	•	Built on top of the open-source Polytoria Client under the Mozilla Public License 2.0 (MPL-2.0).
-	•	UI layout and mobile launcher workflow inspired by PolyDroid2.
-	•	Disclaimer: polyiphone is an independent community port and is not officially affiliated with or endorsed by Polytoria.
+- `.github/workflows/build-polyiphone.yml` - the cloud build. It builds Godot,
+  exports the game pack, compiles the C# code as a NativeAOT library, builds
+  the native iOS bridge and packages the IPA.
+- `Polytoria/scripts/mobile/PolyTouchControls.cs` - the launcher, settings
+  screens, touch HUD and the `polytoria://` hand-off.
+- `Polytoria/` - the open-source Polytoria Godot client.
+
+## Credits
+
+- **[Polytoria](https://polytoria.com)** for the open-source client this port is
+  built on. Their source is used under the Mozilla Public License 2.0.
+- **[PolyDroid 2](https://github.com/cetotos/polydroid2)** by **cetotos**, the
+  Android project that inspired the launcher idea and layout (a simple
+  Polytoria and Settings launcher with an in-app browser). polyiphone is a
+  separate project, written from scratch for iOS, and it does not contain
+  PolyDroid's code. Thank you, cetotos, for the idea.
+- **[Godot Engine](https://godotengine.org)** and the **.NET** team.
+
+## License
+
+Source files from the Polytoria client stay under the
+[Mozilla Public License 2.0](LICENSE). Files changed or added here are also
+shared under the MPL-2.0. See `CONTRIBUTING.md` and `DCO.md`. Third-party
+assets and native binaries keep their own licenses.
+
+If you are a rights holder and want something changed or removed, please open
+an issue and it will be looked at right away.
