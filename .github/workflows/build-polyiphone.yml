@@ -757,7 +757,8 @@ jobs:
             || echo "::warning::'dotnet workload install ios' failed (often fine): $(tail -n 3 "$RUNNER_TEMP/workload.log")"
 
           dotnet publish "$CSPROJ" -c ExportRelease -r ios-arm64 --self-contained true \
-            -p:GodotTargetPlatform=ios -p:DefineConstants="ALLOW_SELFHOST" \
+            -p:GodotTargetPlatform=ios -p:PT_BUILD_TARGET=MOBILE \
+            -p:DefineConstants="ALLOW_SELFHOST;CLIENT;MOBILE" \
             -o "$AOT_DIR" 2>&1 | tee "$RUNNER_TEMP/aot_publish.log"
           PUBLISH_RC=${PIPESTATUS[0]}
 
