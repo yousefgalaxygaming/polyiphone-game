@@ -243,41 +243,40 @@ public partial class PolyTouchControls : CanvasLayer
 		tabs.AddChild(controlsTab);
 
 		_clientBox = new VBoxContainer();
-		_clientBox.AddThemeConstantOverride("separation", 10);
+		_clientBox.AddThemeConstantOverride("separation", 18);
 		box.AddChild(_clientBox);
 
+		// Picking a value only selects it. "Save changes" applies and stores it.
 		HBoxContainer resolutionRow = new HBoxContainer();
-		resolutionRow.AddThemeConstantOverride("separation", 8);
+		resolutionRow.AddThemeConstantOverride("separation", 12);
 		_clientBox.AddChild(resolutionRow);
 		resolutionRow.AddChild(new Label
 		{
-			Text = "Resolution:",
+			Text = "3D resolution scale:",
 			SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
 		});
 
-		foreach (float scale in new[] { 0.75f, 1.0f })
+		ButtonGroup resolutionGroup = new ButtonGroup();
+		foreach (float scale in ResolutionScales)
 		{
 			Button resolutionButton = new Button
 			{
-				Text = scale < 1f ? "720p" : "1080p"
+				Text = ((int)Math.Round(scale * 100)) + "%",
+				ToggleMode = true,
+				ButtonGroup = resolutionGroup
 			};
-			resolutionButton.Pressed += () => { GetViewport().Scaling3DScale = scale; };
+			float picked = scale;
+			resolutionButton.Pressed += () => { _pendingScale = picked; };
 			resolutionRow.AddChild(resolutionButton);
+			_scaleButtons[scale] = resolutionButton;
 		}
 
-		CheckButton statsButton = new CheckButton
-		{
-			Text = "Performance stats overlay"
-		};
-		statsButton.Toggled += (enabled) =>
-		{
-			_showStats = enabled;
-			_fpsLabel.Visible = enabled;
-		};
-		_clientBox.AddChild(statsButton);
+		_statsCheck = new CheckButton { Text = "Performance stats overlay" };
+		_statsCheck.Toggled += (enabled) => { _pendingStats = enabled; };
+		_clientBox.AddChild(_statsCheck);
 
 		HBoxContainer fpsRow = new HBoxContainer();
-		fpsRow.AddThemeConstantOverride("separation", 8);
+		fpsRow.AddThemeConstantOverride("separation", 12);
 		_clientBox.AddChild(fpsRow);
 		fpsRow.AddChild(new Label
 		{
@@ -285,36 +284,45 @@ public partial class PolyTouchControls : CanvasLayer
 			SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
 		});
 
-		foreach (int fps in new[] { 60, 120, 144 })
+		ButtonGroup fpsGroup = new ButtonGroup();
+		foreach (int fps in FpsChoices)
 		{
-			Button fpsButton = new Button { Text = fps.ToString() };
-			fpsButton.Pressed += () => { Engine.MaxFps = fps; };
+			Button fpsButton = new Button
+			{
+				Text = fps.ToString(),
+				ToggleMode = true,
+				ButtonGroup = fpsGroup
+			};
+			int picked = fps;
+			fpsButton.Pressed += () => { _pendingFps = picked; };
 			fpsRow.AddChild(fpsButton);
+			_fpsButtons[fps] = fpsButton;
 		}
 
 		_controlsBox = new VBoxContainer { Visible = false };
-		_controlsBox.AddThemeConstantOverride("separation", 10);
+		_controlsBox.AddThemeConstantOverride("separation", 18);
 		box.AddChild(_controlsBox);
 
 		_sensLabel = new Label { Text = "Camera sensitivity: 2.0x" };
 		_controlsBox.AddChild(_sensLabel);
 
-		HSlider sensitivitySlider = new HSlider
+		_sensSlider = new HSlider
 		{
 			MinValue = 0.5,
 			MaxValue = 5.0,
 			Step = 0.1,
-			Value = 2.0
+			Value = 2.0,
+			CustomMinimumSize = new Vector2(0f, 48f)
 		};
-		sensitivitySlider.ValueChanged += (value) =>
+		_sensSlider.ValueChanged += (value) =>
 		{
-			_camSens = (float)value;
-			_sensLabel.Text = "Camera sensitivity: " + _camSens.ToString("0.0") + "x";
+			_pendingSens = (float)value;
+			_sensLabel.Text = "Camera sensitivity: " + _pendingSens.ToString("0.0") + "x";
 		};
-		_controlsBox.AddChild(sensitivitySlider);
+		_controlsBox.AddChild(_sensSlider);
 
 		HBoxContainer addKeyRow = new HBoxContainer();
-		addKeyRow.AddThemeConstantOverride("separation", 8);
+		addKeyRow.AddThemeConstantOverride("separation", 12);
 		_controlsBox.AddChild(addKeyRow);
 
 		foreach (Key key in new[] { Key.F, Key.Q, Key.R, Key.C })
@@ -326,6 +334,141 @@ public partial class PolyTouchControls : CanvasLayer
 			};
 			addKeyButton.Pressed += () => AddCustomKeyButton(key);
 			addKeyRow.AddChild(addKeyButton);
+		}
+
+		_saveStatus = new Label { Text = "" };
+		_saveStatus.HorizontalAlignment = HorizontalAlignment.Center;
+		box.AddChild(_saveStatus);
+
+		Button saveButton = new Button
+		{
+			Text = "Save changes",
+			CustomMinimumSize = new Vector2(0f, 90f)
+		};
+		saveButton.Pressed += SaveSettings;
+		box.AddChild(saveButton);
+
+		// Load what was saved last time, and keep the game's own settings in step
+		// once the game has started (it applies its own values when it loads).
+		Callable.From(LoadSettings).CallDeferred();
+		Timer syncTimer = new Timer { WaitTime = 1.0, Autostart = true, ProcessMode = ProcessModeEnum.Always };
+		syncTimer.Timeout += SyncGameSettings;
+		AddChild(syncTimer);
+	}
+
+	// ---- Settings: values, saving and applying -------------------------------
+
+	private const string SettingsFile = "user://polyiphone_settings.cfg";
+	private static readonly float[] ResolutionScales = { 0.5f, 0.75f, 1.0f };
+	private static readonly int[] FpsChoices = { 30, 60, 120, 144 };
+
+	private readonly Dictionary<float, Button> _scaleButtons = new();
+	private readonly Dictionary<int, Button> _fpsButtons = new();
+	private CheckButton _statsCheck;
+	private HSlider _sensSlider;
+	private Label _saveStatus;
+
+	private float _savedScale = 1.0f, _pendingScale = 1.0f;
+	private int _savedFps = 60, _pendingFps = 60;
+	private bool _pendingStats;
+	private float _pendingSens = 2.0f;
+	private object _syncedService;
+
+	private void RefreshSettingsUi()
+	{
+		foreach (KeyValuePair<float, Button> pair in _scaleButtons)
+			pair.Value.SetPressedNoSignal(Math.Abs(pair.Key - _pendingScale) < 0.001f);
+
+		foreach (KeyValuePair<int, Button> pair in _fpsButtons)
+			pair.Value.SetPressedNoSignal(pair.Key == _pendingFps);
+
+		_statsCheck.SetPressedNoSignal(_pendingStats);
+		_sensSlider.SetValueNoSignal(_pendingSens);
+		_sensLabel.Text = "Camera sensitivity: " + _pendingSens.ToString("0.0") + "x";
+	}
+
+	private void LoadSettings()
+	{
+		ConfigFile file = new ConfigFile();
+		if (file.Load(SettingsFile) == Error.Ok)
+		{
+			_pendingScale = (float)file.GetValue("client", "scale", 1.0f).AsDouble();
+			_pendingFps = file.GetValue("client", "fps", 60).AsInt32();
+			_pendingStats = file.GetValue("client", "stats", false).AsBool();
+			_pendingSens = (float)file.GetValue("controls", "sensitivity", 2.0f).AsDouble();
+
+			foreach (int code in file.GetValue("controls", "keys", new Godot.Collections.Array()).AsGodotArray())
+				AddCustomKeyButton((Key)code);
+		}
+
+		ApplySettings();
+		RefreshSettingsUi();
+	}
+
+	private void ApplySettings()
+	{
+		_savedScale = _pendingScale;
+		_savedFps = _pendingFps;
+		_showStats = _pendingStats;
+		_camSens = _pendingSens;
+
+		GetViewport().Scaling3DScale = _savedScale;
+		Engine.MaxFps = _savedFps;
+		_fpsLabel.Visible = _showStats;
+
+		// Make the game use the same values the next time it reads its settings.
+		_syncedService = null;
+		SyncGameSettings();
+	}
+
+	private void SaveSettings()
+	{
+		try
+		{
+			ApplySettings();
+
+			ConfigFile file = new ConfigFile();
+			file.SetValue("client", "scale", _savedScale);
+			file.SetValue("client", "fps", _savedFps);
+			file.SetValue("client", "stats", _showStats);
+			file.SetValue("controls", "sensitivity", _camSens);
+
+			Godot.Collections.Array keys = new Godot.Collections.Array();
+			foreach (Key key in _customKeys)
+				keys.Add((int)key);
+			file.SetValue("controls", "keys", keys);
+
+			Error result = file.Save(SettingsFile);
+			_saveStatus.Text = result == Error.Ok
+				? "Saved: " + ((int)Math.Round(_savedScale * 100)) + "% scale, " + _savedFps + " FPS, sensitivity " + _camSens.ToString("0.0") + "x"
+				: "Could not save (" + result + "), but the changes are applied for now";
+		}
+		catch (Exception e)
+		{
+			_saveStatus.Text = "Save failed: " + e.Message;
+			GD.PrintErr("polyiphone: save settings failed: " + e);
+		}
+	}
+
+	// The game (Polytoria client) applies its own render scale and FPS cap when it
+	// starts, which would undo the values chosen here. Copy them into its settings.
+	private void SyncGameSettings()
+	{
+		try
+		{
+			Polytoria.Client.Settings.ClientSettingsService service = Polytoria.Client.Settings.ClientSettingsService.Instance;
+			if (service == null || ReferenceEquals(service, _syncedService))
+				return;
+
+			service.Set(Polytoria.Shared.Settings.SharedSettingKeys.Graphics.RenderScale, _savedScale);
+			service.Set(Polytoria.Shared.Settings.SharedSettingKeys.Display.FpsPreset, Polytoria.Shared.Settings.FpsPreset.Custom);
+			service.Set(Polytoria.Shared.Settings.SharedSettingKeys.Display.FpsCap, _savedFps);
+			_syncedService = service;
+		}
+		catch (Exception e)
+		{
+			// The game's settings are not ready yet; try again on the next tick.
+			GD.Print("polyiphone: game settings not ready: " + e.Message);
 		}
 	}
 
