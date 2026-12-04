@@ -68,7 +68,7 @@ public partial class PolyTouchControls : CanvasLayer
 	private readonly List<CircleBtn> _customBtns = new();
 	private readonly List<Key> _customKeys = new();
 	private HBoxContainer _hotbarRow;
-	private Button _kbdBtn, _polyTopBtn, _chatBtn;
+	private Button _kbdBtn;
 	private Label _fpsLabel, _sensLabel;
 	private PanelContainer _launcher, _settings;
 	private VBoxContainer _clientBox, _controlsBox;
@@ -119,14 +119,8 @@ public partial class PolyTouchControls : CanvasLayer
 		_kbdBtn.Pressed += () => { _settings.Visible = true; };
 		_root.AddChild(_kbdBtn);
 
-		_polyTopBtn = new Button { Text = "Polytoria", CustomMinimumSize = new Vector2(96f, 36f) };
-		_polyTopBtn.Pressed += OpenWeb;
-		_root.AddChild(_polyTopBtn);
-
-		// Opens the game's own chat box (the same "chat" action as pressing "/").
-		_chatBtn = new Button { Text = "Chat", CustomMinimumSize = new Vector2(76f, 36f) };
-		_chatBtn.Pressed += OpenChat;
-		_root.AddChild(_chatBtn);
+		// The game draws its own Polytoria menu and Chat buttons (top left), so
+		// none are added here. Only the settings button below is ours.
 
 		_fpsLabel = new Label { Visible = false };
 		_fpsLabel.AddThemeFontSizeOverride("font_size", 14);
@@ -675,10 +669,8 @@ public partial class PolyTouchControls : CanvasLayer
 		_jumpBtn.Position = new Vector2(right - 96f, bottom - 96f);
 		_sprintBtn.Position = new Vector2(right - 180f, bottom - 150f);
 		_eBtn.Position = new Vector2(right - 96f, bottom - 190f);
-		_kbdBtn.Position = new Vector2(left + 16f, top + 16f);
-		_polyTopBtn.Position = new Vector2(left + 68f, top + 16f);
-		_chatBtn.Position = new Vector2(left + 172f, top + 16f);
-		_fpsLabel.Position = new Vector2(left + 260f, top + 22f);
+		_kbdBtn.Position = new Vector2(right - 60f, top + 16f);
+		_fpsLabel.Position = new Vector2((viewportSize.X * 0.5f) - 40f, top + 12f);
 		_hotbarRow.Position = new Vector2((viewportSize.X - 144f) * 0.5f, bottom - 62f);
 
 		for (int i = 0; i < _customBtns.Count; i++)
@@ -703,6 +695,10 @@ public partial class PolyTouchControls : CanvasLayer
 			}
 
 			if (_launcher.Visible || _settings.Visible)
+				return;
+
+			// Taps on the game's own buttons, chat box and menu belong to the game.
+			if (IsOverGameUi(touch.Position))
 				return;
 
 			Vector2 viewportSize = GetViewport().GetVisibleRect().Size;
@@ -796,6 +792,37 @@ public partial class PolyTouchControls : CanvasLayer
 		}
 	}
 
+	// True when a touch lands on the game's own interface (the Polytoria menu
+	// button, Chat button, chat box, or the open game menu). Those taps must reach
+	// the game, so the joystick and camera-look code skips them.
+	private static bool IsOverGameUi(Vector2 position)
+	{
+		try
+		{
+			Polytoria.Client.UI.CoreUIRoot ui = Polytoria.Client.UI.CoreUIRoot.Singleton;
+			if (ui == null || !GodotObject.IsInstanceValid(ui))
+				return false;
+
+			if (ui.GameMenu != null && GodotObject.IsInstanceValid(ui.GameMenu) && ui.GameMenu.IsShowing)
+				return true;
+
+			// The chat box only counts while it is open.
+			Control[] parts = { ui.MenuButton, ui.ChatButton, ui.Chat != null && ui.Chat.IsOn ? ui.Chat : null };
+			foreach (Control part in parts)
+			{
+				if (part != null && GodotObject.IsInstanceValid(part)
+					&& part.IsVisibleInTree() && part.GetGlobalRect().HasPoint(position))
+					return true;
+			}
+		}
+		catch (Exception)
+		{
+			// The game UI is not ready yet; treat the touch as a normal control touch.
+		}
+
+		return false;
+	}
+
 	private void ReleaseTouch(int touchIndex)
 	{
 		if (touchIndex == _jumpIdx)
@@ -829,14 +856,6 @@ public partial class PolyTouchControls : CanvasLayer
 		// Custom buttons send a tap immediately; this only resets their visual state.
 		foreach (CircleBtn button in _customBtns)
 			button.Pressed = false;
-	}
-
-	private static void OpenChat()
-	{
-		// Same action the game listens for when "/" is pressed. It opens the chat
-		// panel and puts the cursor in the message box (the iPad keyboard then shows).
-		Input.ParseInputEvent(new InputEventAction { Action = "chat", Pressed = true });
-		Input.ParseInputEvent(new InputEventAction { Action = "chat", Pressed = false });
 	}
 
 	private static void SendKeyTap(Key key)
