@@ -56,17 +56,6 @@ Feather or ESign.
 > polyiphone is in **early beta**. A release may not be available yet, and
 > joining games does not work yet. Check back later.
 
-## Building the IPA yourself
-
-You can also build the IPA with the macOS GitHub Actions workflow in this
-repository:
-
-1. Open the **Actions** tab.
-2. Choose **Build polyiphone IPA** in the sidebar.
-3. Click **Run workflow**.
-4. When it finishes, download `polyiphone-ipa` from the run's **Artifacts**.
-5. Unzip it and sign and install `polyiphone.ipa` as described above.
-
 ## Project structure
 
 - `.github/workflows/build-polyiphone.yml` - the cloud build. It builds Godot,
