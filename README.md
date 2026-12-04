@@ -46,17 +46,26 @@ turns the login token into a game-server address, and Polytoria has not
 published its implementation. Until the details are available, polyiphone
 cannot connect to game servers.
 
-## Building the IPA
+## Download
 
-The repository includes a macOS GitHub Actions workflow that builds an
-**unsigned** `polyiphone.ipa`:
+Go to the [**Releases**](../../releases) page of this repository and download
+`polyiphone.ipa`. The IPA is **unsigned**, so you need to sign and install it
+yourself with a sideloading tool such as SideStore, AltStore, Sideloadly,
+Feather or ESign.
+
+> polyiphone is in **early beta**. A release may not be available yet, and
+> joining games does not work yet. Check back later.
+
+## Building the IPA yourself
+
+You can also build the IPA with the macOS GitHub Actions workflow in this
+repository:
 
 1. Open the **Actions** tab.
 2. Choose **Build polyiphone IPA** in the sidebar.
 3. Click **Run workflow**.
 4. When it finishes, download `polyiphone-ipa` from the run's **Artifacts**.
-5. Unzip it and sign and install `polyiphone.ipa` yourself with a sideloading
-   tool such as SideStore, AltStore, Sideloadly, Feather or ESign.
+5. Unzip it and sign and install `polyiphone.ipa` as described above.
 
 ## Project structure
 
