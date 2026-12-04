@@ -68,7 +68,7 @@ public partial class PolyTouchControls : CanvasLayer
 	private readonly List<CircleBtn> _customBtns = new();
 	private readonly List<Key> _customKeys = new();
 	private HBoxContainer _hotbarRow;
-	private Button _kbdBtn, _polyTopBtn;
+	private Button _kbdBtn, _polyTopBtn, _chatBtn;
 	private Label _fpsLabel, _sensLabel;
 	private PanelContainer _launcher, _settings;
 	private VBoxContainer _clientBox, _controlsBox;
@@ -122,6 +122,11 @@ public partial class PolyTouchControls : CanvasLayer
 		_polyTopBtn = new Button { Text = "Polytoria", CustomMinimumSize = new Vector2(96f, 36f) };
 		_polyTopBtn.Pressed += OpenWeb;
 		_root.AddChild(_polyTopBtn);
+
+		// Opens the game's own chat box (the same "chat" action as pressing "/").
+		_chatBtn = new Button { Text = "Chat", CustomMinimumSize = new Vector2(76f, 36f) };
+		_chatBtn.Pressed += OpenChat;
+		_root.AddChild(_chatBtn);
 
 		_fpsLabel = new Label { Visible = false };
 		_fpsLabel.AddThemeFontSizeOverride("font_size", 14);
@@ -672,7 +677,8 @@ public partial class PolyTouchControls : CanvasLayer
 		_eBtn.Position = new Vector2(right - 96f, bottom - 190f);
 		_kbdBtn.Position = new Vector2(left + 16f, top + 16f);
 		_polyTopBtn.Position = new Vector2(left + 68f, top + 16f);
-		_fpsLabel.Position = new Vector2(left + 176f, top + 22f);
+		_chatBtn.Position = new Vector2(left + 172f, top + 16f);
+		_fpsLabel.Position = new Vector2(left + 260f, top + 22f);
 		_hotbarRow.Position = new Vector2((viewportSize.X - 144f) * 0.5f, bottom - 62f);
 
 		for (int i = 0; i < _customBtns.Count; i++)
@@ -823,6 +829,14 @@ public partial class PolyTouchControls : CanvasLayer
 		// Custom buttons send a tap immediately; this only resets their visual state.
 		foreach (CircleBtn button in _customBtns)
 			button.Pressed = false;
+	}
+
+	private static void OpenChat()
+	{
+		// Same action the game listens for when "/" is pressed. It opens the chat
+		// panel and puts the cursor in the message box (the iPad keyboard then shows).
+		Input.ParseInputEvent(new InputEventAction { Action = "chat", Pressed = true });
+		Input.ParseInputEvent(new InputEventAction { Action = "chat", Pressed = false });
 	}
 
 	private static void SendKeyTap(Key key)
