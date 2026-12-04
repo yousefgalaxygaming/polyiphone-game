@@ -68,7 +68,7 @@ public partial class PolyTouchControls : CanvasLayer
 	private readonly List<CircleBtn> _customBtns = new();
 	private readonly List<Key> _customKeys = new();
 	private HBoxContainer _hotbarRow;
-	private Button _kbdBtn;
+	private Button _kbdBtn, _menuBtn, _chatBtn;
 	private Label _fpsLabel, _sensLabel;
 	private PanelContainer _launcher, _settings;
 	private VBoxContainer _clientBox, _controlsBox;
@@ -119,8 +119,15 @@ public partial class PolyTouchControls : CanvasLayer
 		_kbdBtn.Pressed += () => { _settings.Visible = true; };
 		_root.AddChild(_kbdBtn);
 
-		// The game draws its own Polytoria menu and Chat buttons (top left), so
-		// none are added here. Only the settings button below is ours.
+		// Top-left Menu and Chat buttons so they are always accessible on iOS
+		// even if CoreUIRoot's own buttons are hidden or not yet active.
+		_menuBtn = new Button { Text = "Menu", CustomMinimumSize = new Vector2(68f, 36f) };
+		_menuBtn.Pressed += OnMenuPressed;
+		_root.AddChild(_menuBtn);
+
+		_chatBtn = new Button { Text = "Chat", CustomMinimumSize = new Vector2(68f, 36f) };
+		_chatBtn.Pressed += OnChatPressed;
+		_root.AddChild(_chatBtn);
 
 		_fpsLabel = new Label { Visible = false };
 		_fpsLabel.AddThemeFontSizeOverride("font_size", 14);
@@ -147,6 +154,79 @@ public partial class PolyTouchControls : CanvasLayer
 		BuildSettings();
 		LayoutHud();
 		GetViewport().SizeChanged += LayoutHud;
+	}
+
+	private void OnMenuPressed()
+	{
+		try
+		{
+			Polytoria.Client.UI.CoreUIRoot ui = Polytoria.Client.UI.CoreUIRoot.Singleton;
+			if (ui != null && GodotObject.IsInstanceValid(ui) && ui.GameMenu != null && GodotObject.IsInstanceValid(ui.GameMenu))
+			{
+				if (ui.GameMenu is Control menuCtrl)
+					menuCtrl.Visible = !menuCtrl.Visible;
+
+				var isShowingProp = ui.GameMenu.GetType().GetProperty("IsShowing");
+				if (isShowingProp != null && isShowingProp.CanWrite && isShowingProp.PropertyType == typeof(bool))
+				{
+					bool current = (bool)isShowingProp.GetValue(ui.GameMenu);
+					isShowingProp.SetValue(ui.GameMenu, !current);
+				}
+				else
+				{
+					var toggleMethod = ui.GameMenu.GetType().GetMethod("Toggle", BindingFlags.Instance | BindingFlags.Public);
+					toggleMethod?.Invoke(ui.GameMenu, null);
+				}
+
+				Input.MouseMode = Input.MouseModeEnum.Visible;
+				return;
+			}
+		}
+		catch
+		{
+			// Fall back to toggling the launcher/settings overlay below.
+		}
+
+		if (_settings != null && _settings.Visible)
+		{
+			_settings.Visible = false;
+			return;
+		}
+
+		if (_launcher != null)
+		{
+			_launcher.Visible = !_launcher.Visible;
+			Input.MouseMode = Input.MouseModeEnum.Visible;
+		}
+	}
+
+	private void OnChatPressed()
+	{
+		try
+		{
+			Polytoria.Client.UI.CoreUIRoot ui = Polytoria.Client.UI.CoreUIRoot.Singleton;
+			if (ui != null && GodotObject.IsInstanceValid(ui) && ui.Chat != null && GodotObject.IsInstanceValid(ui.Chat))
+			{
+				var isOnProp = ui.Chat.GetType().GetProperty("IsOn");
+				if (isOnProp != null && isOnProp.CanWrite && isOnProp.PropertyType == typeof(bool))
+				{
+					bool nextState = !(bool)isOnProp.GetValue(ui.Chat);
+					isOnProp.SetValue(ui.Chat, nextState);
+					ui.Chat.Visible = nextState || ui.Chat.Visible;
+				}
+				else
+				{
+					ui.Chat.Visible = !ui.Chat.Visible;
+				}
+
+				if (ui.Chat.Visible)
+					Input.MouseMode = Input.MouseModeEnum.Visible;
+			}
+		}
+		catch
+		{
+			// No active chat UI yet before joining a game session.
+		}
 	}
 
 	private void BuildLauncher()
@@ -666,6 +746,8 @@ public partial class PolyTouchControls : CanvasLayer
 		float right = viewportSize.X - inset.Z;
 		float bottom = viewportSize.Y - inset.W;
 
+		_menuBtn.Position = new Vector2(left + 12f, top + 12f);
+		_chatBtn.Position = new Vector2(left + 88f, top + 12f);
 		_jumpBtn.Position = new Vector2(right - 96f, bottom - 96f);
 		_sprintBtn.Position = new Vector2(right - 180f, bottom - 150f);
 		_eBtn.Position = new Vector2(right - 96f, bottom - 190f);
@@ -795,8 +877,14 @@ public partial class PolyTouchControls : CanvasLayer
 	// True when a touch lands on the game's own interface (the Polytoria menu
 	// button, Chat button, chat box, or the open game menu). Those taps must reach
 	// the game, so the joystick and camera-look code skips them.
-	private static bool IsOverGameUi(Vector2 position)
+	private bool IsOverGameUi(Vector2 position)
 	{
+		if (_menuBtn != null && _menuBtn.IsVisibleInTree() && _menuBtn.GetGlobalRect().HasPoint(position))
+			return true;
+
+		if (_chatBtn != null && _chatBtn.IsVisibleInTree() && _chatBtn.GetGlobalRect().HasPoint(position))
+			return true;
+
 		try
 		{
 			Polytoria.Client.UI.CoreUIRoot ui = Polytoria.Client.UI.CoreUIRoot.Singleton;
