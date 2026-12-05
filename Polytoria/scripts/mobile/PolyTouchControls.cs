@@ -163,30 +163,20 @@ public partial class PolyTouchControls : CanvasLayer
 			Polytoria.Client.UI.CoreUIRoot ui = Polytoria.Client.UI.CoreUIRoot.Singleton;
 			if (ui != null && GodotObject.IsInstanceValid(ui) && ui.GameMenu != null && GodotObject.IsInstanceValid(ui.GameMenu))
 			{
-				if (ui.GameMenu is Control menuCtrl)
-					menuCtrl.Visible = !menuCtrl.Visible;
-
-				var isShowingProp = ui.GameMenu.GetType().GetProperty("IsShowing");
-				if (isShowingProp != null && isShowingProp.CanWrite && isShowingProp.PropertyType == typeof(bool))
-				{
-					bool current = (bool)isShowingProp.GetValue(ui.GameMenu);
-					isShowingProp.SetValue(ui.GameMenu, !current);
-				}
+				// Same calls the game's own menu button makes.
+				if (ui.GameMenu.IsShowing)
+					ui.GameMenu.HideMenu();
 				else
-				{
-					var toggleMethod = ui.GameMenu.GetType().GetMethod("Toggle", BindingFlags.Instance | BindingFlags.Public);
-					toggleMethod?.Invoke(ui.GameMenu, null);
-				}
-
-				Input.MouseMode = Input.MouseModeEnum.Visible;
+					ui.GameMenu.ShowMenu();
 				return;
 			}
 		}
-		catch
+		catch (Exception e)
 		{
-			// Fall back to toggling the launcher/settings overlay below.
+			GD.PrintErr("polyiphone: menu button failed: " + e.Message);
 		}
 
+		// No game yet: fall back to the launcher/settings overlay.
 		if (_settings != null && _settings.Visible)
 		{
 			_settings.Visible = false;
@@ -205,28 +195,48 @@ public partial class PolyTouchControls : CanvasLayer
 		try
 		{
 			Polytoria.Client.UI.CoreUIRoot ui = Polytoria.Client.UI.CoreUIRoot.Singleton;
-			if (ui != null && GodotObject.IsInstanceValid(ui) && ui.Chat != null && GodotObject.IsInstanceValid(ui.Chat))
+			if (ui != null && GodotObject.IsInstanceValid(ui) && ui.ChatButton != null && GodotObject.IsInstanceValid(ui.ChatButton))
 			{
-				var isOnProp = ui.Chat.GetType().GetProperty("IsOn");
-				if (isOnProp != null && isOnProp.CanWrite && isOnProp.PropertyType == typeof(bool))
+				if (ui.ChatButton.ButtonPressed)
 				{
-					bool nextState = !(bool)isOnProp.GetValue(ui.Chat);
-					isOnProp.SetValue(ui.Chat, nextState);
-					ui.Chat.Visible = nextState || ui.Chat.Visible;
+					// Close: the game's chat button toggles the chat panel off.
+					ui.ChatButton.ButtonPressed = false;
 				}
 				else
 				{
-					ui.Chat.Visible = !ui.Chat.Visible;
+					// Open: same "chat" action the game uses for the "/" key. It opens
+					// the panel and puts the cursor in the message box.
+					Input.ParseInputEvent(new InputEventAction { Action = "chat", Pressed = true });
+					Input.ParseInputEvent(new InputEventAction { Action = "chat", Pressed = false });
 				}
-
-				if (ui.Chat.Visible)
-					Input.MouseMode = Input.MouseModeEnum.Visible;
 			}
 		}
-		catch
+		catch (Exception e)
 		{
-			// No active chat UI yet before joining a game session.
+			GD.PrintErr("polyiphone: chat button failed: " + e.Message);
 		}
+	}
+
+	// Our Menu and Chat buttons are a backup. Hide them whenever the game is
+	// showing its own Polytoria menu and Chat buttons, so there is never a double set.
+	private void SyncGameButtons()
+	{
+		bool gameButtonsShown = false;
+
+		try
+		{
+			Polytoria.Client.UI.CoreUIRoot ui = Polytoria.Client.UI.CoreUIRoot.Singleton;
+			gameButtonsShown = ui != null && GodotObject.IsInstanceValid(ui)
+				&& ui.MenuButton != null && GodotObject.IsInstanceValid(ui.MenuButton)
+				&& ui.MenuButton.IsVisibleInTree();
+		}
+		catch (Exception)
+		{
+			gameButtonsShown = false;
+		}
+
+		_menuBtn.Visible = !gameButtonsShown;
+		_chatBtn.Visible = !gameButtonsShown;
 	}
 
 	private void BuildLauncher()
@@ -605,6 +615,8 @@ public partial class PolyTouchControls : CanvasLayer
 
 		if (_showStats && _fpsLabel.Visible)
 			_fpsLabel.Text = "FPS: " + Engine.GetFramesPerSecond();
+
+		SyncGameButtons();
 
 		if ((_timer += delta) < 0.25 || OS.GetName() != "iOS")
 			return;
