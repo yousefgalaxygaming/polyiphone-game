@@ -123,6 +123,7 @@ public partial class PolyTouchControls : CanvasLayer
 		// even if CoreUIRoot's own buttons are hidden or not yet active.
 		_menuBtn = new Button { Text = "Menu", CustomMinimumSize = new Vector2(48f, 48f), FocusMode = Control.FocusModeEnum.None };
 		StyleRoundButton(_menuBtn, new Color(0.16f, 0.62f, 0.93f, 1f));
+		SetButtonIcon(_menuBtn, MenuIconSvg);
 		_menuBtn.Pressed += OnMenuPressed;
 		_root.AddChild(_menuBtn);
 
@@ -134,6 +135,7 @@ public partial class PolyTouchControls : CanvasLayer
 			ToggleMode = true
 		};
 		StyleRoundButton(_chatBtn, new Color(0.16f, 0.62f, 0.93f, 1f));
+		SetButtonIcon(_chatBtn, ChatIconSvg);
 		_chatBtn.Pressed += OnChatPressed;
 		_root.AddChild(_chatBtn);
 
@@ -184,6 +186,35 @@ public partial class PolyTouchControls : CanvasLayer
 			box.ContentMarginLeft = 2;
 			box.ContentMarginRight = 2;
 			button.AddThemeStyleboxOverride(state, box);
+		}
+	}
+
+	// Plain icons drawn here (a generic speech bubble and three lines). They are
+	// not Polytoria's artwork. If the icon cannot be built, the text label stays.
+	private const string ChatIconSvg =
+		"<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'>" +
+		"<path d='M5 5h18a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H12l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z' " +
+		"fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/></svg>";
+
+	private const string MenuIconSvg =
+		"<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'>" +
+		"<path d='M5 8h18M5 14h18M5 20h18' stroke='white' stroke-width='2.6' stroke-linecap='round'/></svg>";
+
+	private static void SetButtonIcon(Button button, string svg)
+	{
+		try
+		{
+			Image image = new Image();
+			if (image.LoadSvgFromString(svg, 1.0f) != Error.Ok)
+				return;
+
+			button.Icon = ImageTexture.CreateFromImage(image);
+			button.IconAlignment = HorizontalAlignment.Center;
+			button.Text = "";
+		}
+		catch (Exception e)
+		{
+			GD.PrintErr("polyiphone: could not build button icon: " + e.Message);
 		}
 	}
 
