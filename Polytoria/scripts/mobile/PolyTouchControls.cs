@@ -121,11 +121,19 @@ public partial class PolyTouchControls : CanvasLayer
 
 		// Top-left Menu and Chat buttons so they are always accessible on iOS
 		// even if CoreUIRoot's own buttons are hidden or not yet active.
-		_menuBtn = new Button { Text = "Menu", CustomMinimumSize = new Vector2(68f, 36f) };
+		_menuBtn = new Button { Text = "Menu", CustomMinimumSize = new Vector2(48f, 48f), FocusMode = Control.FocusModeEnum.None };
+		StyleRoundButton(_menuBtn, new Color(0.16f, 0.62f, 0.93f, 1f));
 		_menuBtn.Pressed += OnMenuPressed;
 		_root.AddChild(_menuBtn);
 
-		_chatBtn = new Button { Text = "Chat", CustomMinimumSize = new Vector2(68f, 36f) };
+		_chatBtn = new Button
+		{
+			Text = "Chat",
+			CustomMinimumSize = new Vector2(48f, 48f),
+			FocusMode = Control.FocusModeEnum.None,
+			ToggleMode = true
+		};
+		StyleRoundButton(_chatBtn, new Color(0.16f, 0.62f, 0.93f, 1f));
 		_chatBtn.Pressed += OnChatPressed;
 		_root.AddChild(_chatBtn);
 
@@ -154,6 +162,29 @@ public partial class PolyTouchControls : CanvasLayer
 		BuildSettings();
 		LayoutHud();
 		GetViewport().SizeChanged += LayoutHud;
+	}
+
+	// Round, dark buttons like the game's own Polytoria menu and Chat buttons
+	// (48 x 48). The chat button turns blue while the chat is open, as in the game.
+	// No Polytoria logo is drawn here; the game shows its own buttons when it runs.
+	private static void StyleRoundButton(Button button, Color activeColor)
+	{
+		button.AddThemeFontSizeOverride("font_size", 13);
+		button.AddThemeColorOverride("font_color", new Color(1f, 1f, 1f, 1f));
+		button.AddThemeColorOverride("font_hover_color", new Color(1f, 1f, 1f, 1f));
+		button.AddThemeColorOverride("font_pressed_color", new Color(1f, 1f, 1f, 1f));
+
+		foreach (string state in new[] { "normal", "hover", "pressed", "focus" })
+		{
+			StyleBoxFlat box = new StyleBoxFlat
+			{
+				BgColor = state == "pressed" ? activeColor : new Color(0.06f, 0.06f, 0.07f, 0.85f)
+			};
+			box.SetCornerRadiusAll(24);
+			box.ContentMarginLeft = 2;
+			box.ContentMarginRight = 2;
+			button.AddThemeStyleboxOverride(state, box);
+		}
 	}
 
 	private void OnMenuPressed()
@@ -758,8 +789,8 @@ public partial class PolyTouchControls : CanvasLayer
 		float right = viewportSize.X - inset.Z;
 		float bottom = viewportSize.Y - inset.W;
 
-		_menuBtn.Position = new Vector2(left + 12f, top + 12f);
-		_chatBtn.Position = new Vector2(left + 88f, top + 12f);
+		_menuBtn.Position = new Vector2(left + 16f, top + 16f);
+		_chatBtn.Position = new Vector2(left + 72f, top + 16f);
 		_jumpBtn.Position = new Vector2(right - 96f, bottom - 96f);
 		_sprintBtn.Position = new Vector2(right - 180f, bottom - 150f);
 		_eBtn.Position = new Vector2(right - 96f, bottom - 190f);
