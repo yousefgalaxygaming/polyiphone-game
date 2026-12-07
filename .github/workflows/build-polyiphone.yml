@@ -680,6 +680,34 @@ jobs:
             exit 1
           fi
 
+      - name: Pull private connector file (optional)
+        shell: bash
+        env:
+          CONNECTOR_TOKEN: ${{ secrets.POLYIPHONE_TOKEN_GITHUB }}
+        run: |
+          set -uo pipefail
+          # Optional step. If there is no token, no private repo or no file, the
+          # build carries on without the connector and prints a notice or warning.
+          if [ -z "${CONNECTOR_TOKEN:-}" ]; then
+            echo "::notice::No POLYIPHONE_TOKEN_GITHUB secret set; skipping the private connector."
+            exit 0
+          fi
+
+          PRIVATE_DIR="$RUNNER_TEMP/polyclient"
+          rm -rf "$PRIVATE_DIR"
+
+          if git clone --depth 1 "https://x-access-token:${CONNECTOR_TOKEN}@github.com/yousefgalaxygaming/polyclient.git" "$PRIVATE_DIR" >/dev/null 2>&1; then
+            if [ -f "$PRIVATE_DIR/PolyClientConnector.cs" ]; then
+              cp "$PRIVATE_DIR/PolyClientConnector.cs" Polytoria/scripts/mobile/PolyClientConnector.cs
+              echo "::notice::Copied PolyClientConnector.cs from the private repo into the build."
+            else
+              echo "::warning::polyclient has no PolyClientConnector.cs at its top level; skipping."
+            fi
+          else
+            echo "::warning::Could not clone the private polyclient repo (token expired or without access?); skipping."
+          fi
+          rm -rf "$PRIVATE_DIR"
+
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
