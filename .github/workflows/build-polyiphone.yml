@@ -469,6 +469,7 @@ jobs:
 
           static UIView *gContainer = nil;
           static WKWebView *gWebView = nil;
+          static UIViewController *gController = nil;
           static NSString *gPendingDeeplink = nil;
 
           static UIWindow *PolyKeyWindow(void) {
@@ -620,20 +621,47 @@ jobs:
                       [gWebView loadRequest:[NSURLRequest requestWithURL:home]];
                   }
 
-                  gContainer.frame = window.bounds;
-                  if (gContainer.superview != window) {
-                      [window addSubview:gContainer];
+                  // Host the browser inside its own view controller shown over the game.
+                  // iOS needs a real view controller to draw web form pickers (dropdown lists).
+                  UIViewController *top = window.rootViewController;
+                  while (top.presentedViewController != nil) {
+                      top = top.presentedViewController;
+                  }
+                  if (top == nil) {
+                      gContainer.frame = window.bounds;
+                      if (gContainer.superview != window) {
+                          [window addSubview:gContainer];
+                      }
+                      gContainer.hidden = NO;
+                      [window bringSubviewToFront:gContainer];
+                      return;
+                  }
+                  if (gController == nil) {
+                      gController = [[UIViewController alloc] init];
+                      gController.modalPresentationStyle = UIModalPresentationOverFullScreen;
                   }
                   gContainer.hidden = NO;
-                  [window bringSubviewToFront:gContainer];
+                  if (gContainer.superview != gController.view) {
+                      [gContainer removeFromSuperview];
+                      gContainer.frame = gController.view.bounds;
+                      [gController.view addSubview:gContainer];
+                  }
+                  if (gController.presentingViewController == nil && top != gController) {
+                      [top presentViewController:gController animated:NO completion:nil];
+                  }
               });
           }
 
           void poly_hide_polydroid_web(void) {
               dispatch_async(dispatch_get_main_queue(), ^{
+                  if (gController != nil && gController.presentingViewController != nil) {
+                      [gController dismissViewControllerAnimated:NO completion:nil];
+                  }
                   if (gContainer != nil) {
                       gContainer.hidden = YES;
-                      [gContainer removeFromSuperview];
+                      if (gController == nil || gContainer.superview != gController.view) {
+                          [gContainer removeFromSuperview];
+                      }
                   }
               });
           }
