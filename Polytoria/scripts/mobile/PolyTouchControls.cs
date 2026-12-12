@@ -76,7 +76,10 @@ public partial class PolyTouchControls : CanvasLayer
 	private bool _menuOpen;
 	private VBoxContainer _clientBox, _controlsBox;
 
-	private int _moveIdx = -1, _lookIdx = -1, _jumpIdx = -1, _eIdx = -1;
+	private int _moveIdx = -1, _lookIdx = -1, _jumpIdx = -1, _eIdx = -1, _pinchIdx = -1;
+	private readonly Dictionary<int, Vector2> _touchPos = new();
+	private float _pinchLastDist, _pinchTarget;
+	private const float PinchZoomPerPixel = 0.03f;
 	private Vector2 _stickCenter, _knobOffset;
 	private double _timer;
 	private bool _sprint, _showStats;
@@ -951,6 +954,19 @@ public partial class PolyTouchControls : CanvasLayer
 
 	public override void _Input(InputEvent e)
 	{
+		// Remember where every finger is, so two fingers can pinch to zoom.
+		if (e is InputEventScreenTouch tracked)
+		{
+			if (tracked.Pressed)
+				_touchPos[tracked.Index] = tracked.Position;
+			else
+				_touchPos.Remove(tracked.Index);
+		}
+		else if (e is InputEventScreenDrag trackedDrag && _touchPos.ContainsKey(trackedDrag.Index))
+		{
+			_touchPos[trackedDrag.Index] = trackedDrag.Position;
+		}
+
 		if (e is InputEventScreenTouch touch)
 		{
 			// Always process releases, even when a menu opened while a finger
@@ -1023,6 +1039,18 @@ public partial class PolyTouchControls : CanvasLayer
 				return;
 			}
 
+			// A second finger on the right side, while one finger is already turning the
+			// camera, starts a pinch: spread the fingers to zoom in, pinch to zoom out.
+			if (_lookIdx != -1 && _pinchIdx == -1 && _touchPos.ContainsKey(_lookIdx)
+				&& touch.Position.X >= viewportSize.X * 0.45f && touch.Position.Y > 64f)
+			{
+				_pinchIdx = touch.Index;
+				_pinchLastDist = _touchPos[_lookIdx].DistanceTo(touch.Position);
+				_pinchTarget = GetCameraDistance();
+				GetViewport().SetInputAsHandled();
+				return;
+			}
+
 			if (_lookIdx == -1 && touch.Position.X >= viewportSize.X * 0.45f && touch.Position.Y > 64f)
 			{
 				_lookIdx = touch.Index;
@@ -1033,6 +1061,13 @@ public partial class PolyTouchControls : CanvasLayer
 		{
 			if (_launcher.Visible || _settings.Visible)
 				return;
+
+			if (_pinchIdx != -1 && (drag.Index == _pinchIdx || drag.Index == _lookIdx))
+			{
+				UpdatePinch();
+				GetViewport().SetInputAsHandled();
+				return;
+			}
 
 			if (drag.Index == _moveIdx)
 			{
@@ -1096,6 +1131,54 @@ public partial class PolyTouchControls : CanvasLayer
 		return false;
 	}
 
+	// Pinch zoom: moving the two fingers apart zooms in, bringing them together
+	// zooms out. Zooming all the way in gives first person, as in the game.
+	private void UpdatePinch()
+	{
+		if (!_touchPos.TryGetValue(_lookIdx, out Vector2 a) || !_touchPos.TryGetValue(_pinchIdx, out Vector2 b))
+			return;
+
+		float dist = a.DistanceTo(b);
+		_pinchTarget -= (dist - _pinchLastDist) * PinchZoomPerPixel;
+		_pinchLastDist = dist;
+		SetCameraDistance(_pinchTarget);
+	}
+
+	private static float GetCameraDistance()
+	{
+		try
+		{
+			Polytoria.Client.UI.CoreUIRoot ui = Polytoria.Client.UI.CoreUIRoot.Singleton;
+			var cam = ui?.Root?.Environment?.CurrentCamera;
+			if (cam != null)
+				return cam.Distance;
+		}
+		catch (Exception)
+		{
+			// The game is not ready yet.
+		}
+
+		return 10f;
+	}
+
+	private void SetCameraDistance(float distance)
+	{
+		try
+		{
+			Polytoria.Client.UI.CoreUIRoot ui = Polytoria.Client.UI.CoreUIRoot.Singleton;
+			var cam = ui?.Root?.Environment?.CurrentCamera;
+			if (cam == null)
+				return;
+
+			_pinchTarget = Mathf.Clamp(distance, 0f, Mathf.Max(cam.MaxDistance, 1f));
+			cam.Distance = _pinchTarget;
+		}
+		catch (Exception e)
+		{
+			GD.PrintErr("polyiphone: pinch zoom failed: " + e.Message);
+		}
+	}
+
 	private void ReleaseTouch(int touchIndex)
 	{
 		if (touchIndex == _jumpIdx)
@@ -1123,8 +1206,14 @@ public partial class PolyTouchControls : CanvasLayer
 			Act("rightward", false, 0f);
 		}
 
+		if (touchIndex == _pinchIdx)
+			_pinchIdx = -1;
+
 		if (touchIndex == _lookIdx)
+		{
 			_lookIdx = -1;
+			_pinchIdx = -1;
+		}
 
 		// Custom buttons send a tap immediately; this only resets their visual state.
 		foreach (CircleBtn button in _customBtns)
