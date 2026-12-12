@@ -535,7 +535,7 @@ public partial class PolyTouchControls : CanvasLayer
 			_scaleButtons[scale] = resolutionButton;
 		}
 
-		_statsCheck = new CheckButton { Text = "Performance stats overlay" };
+		_statsCheck = new CheckButton { Text = "FPS counter" };
 		_statsCheck.Toggled += (enabled) => { _pendingStats = enabled; };
 		_clientBox.AddChild(_statsCheck);
 
