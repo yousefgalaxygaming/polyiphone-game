@@ -143,9 +143,16 @@ public partial class PolyTouchControls : CanvasLayer
 		_chatBtn.AddChild(new ChatBubbleIcon());
 		_root.AddChild(_chatBtn);
 
-		_fpsLabel = new Label { Visible = false };
-		_fpsLabel.AddThemeFontSizeOverride("font_size", 14);
+		_fpsLabel = new Label { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+		_fpsLabel.AddThemeFontSizeOverride("font_size", 20);
 		_fpsLabel.AddThemeColorOverride("font_color", new Color(0.55f, 0.95f, 0.65f, 1f));
+		StyleBoxFlat fpsBox = new StyleBoxFlat { BgColor = new Color(0f, 0f, 0f, 0.6f) };
+		fpsBox.SetCornerRadiusAll(8);
+		fpsBox.ContentMarginLeft = 10f;
+		fpsBox.ContentMarginRight = 10f;
+		fpsBox.ContentMarginTop = 4f;
+		fpsBox.ContentMarginBottom = 4f;
+		_fpsLabel.AddThemeStyleboxOverride("normal", fpsBox);
 		_root.AddChild(_fpsLabel);
 
 		_hotbarRow = new HBoxContainer();
@@ -169,6 +176,9 @@ public partial class PolyTouchControls : CanvasLayer
 		BuildGameMenu();
 		// Keep the Menu button on top so it can also close the menu.
 		_root.MoveChild(_menuBtn, -1);
+		// The FPS counter goes on top of everything, so it also shows on the launcher,
+		// the Settings screen and the menu.
+		_root.MoveChild(_fpsLabel, -1);
 		LayoutHud();
 		GetViewport().SizeChanged += LayoutHud;
 	}
@@ -928,7 +938,7 @@ public partial class PolyTouchControls : CanvasLayer
 		_jumpBtn.Position = new Vector2(right - 96f, bottom - 96f);
 		_sprintBtn.Position = new Vector2(right - 180f, bottom - 150f);
 		_eBtn.Position = new Vector2(right - 96f, bottom - 190f);
-		_fpsLabel.Position = new Vector2((viewportSize.X * 0.5f) - 40f, top + 12f);
+		_fpsLabel.Position = new Vector2((viewportSize.X * 0.5f) - 55f, top + 12f);
 		_hotbarRow.Position = new Vector2((viewportSize.X - 144f) * 0.5f, bottom - 62f);
 
 		for (int i = 0; i < _customBtns.Count; i++)
