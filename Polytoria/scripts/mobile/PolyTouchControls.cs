@@ -450,7 +450,7 @@ public partial class PolyTouchControls : CanvasLayer
 			"panel",
 			new StyleBoxFlat { BgColor = new Color(0.071f, 0.075f, 0.094f, 1f) }
 		);
-		_settings.Theme = BigTheme(30);
+		_settings.Theme = BigTheme(22);
 		_root.AddChild(_settings);
 
 		CenterContainer center = new CenterContainer();
@@ -458,13 +458,13 @@ public partial class PolyTouchControls : CanvasLayer
 
 		VBoxContainer box = new VBoxContainer
 		{
-			CustomMinimumSize = new Vector2(900f, 0f)
+			CustomMinimumSize = new Vector2(680f, 0f)
 		};
-		box.AddThemeConstantOverride("separation", 22);
+		box.AddThemeConstantOverride("separation", 14);
 		center.AddChild(box);
 
 		Button backButton = new Button { Text = "← Settings" };
-		backButton.AddThemeFontSizeOverride("font_size", 34);
+		backButton.AddThemeFontSizeOverride("font_size", 26);
 		backButton.Pressed += () => { _settings.Visible = false; };
 		box.AddChild(backButton);
 
@@ -497,7 +497,7 @@ public partial class PolyTouchControls : CanvasLayer
 		tabs.AddChild(controlsTab);
 
 		_clientBox = new VBoxContainer();
-		_clientBox.AddThemeConstantOverride("separation", 18);
+		_clientBox.AddThemeConstantOverride("separation", 12);
 		box.AddChild(_clientBox);
 
 		// Picking a value only selects it. "Save changes" applies and stores it.
@@ -554,7 +554,7 @@ public partial class PolyTouchControls : CanvasLayer
 		}
 
 		_controlsBox = new VBoxContainer { Visible = false };
-		_controlsBox.AddThemeConstantOverride("separation", 18);
+		_controlsBox.AddThemeConstantOverride("separation", 12);
 		box.AddChild(_controlsBox);
 
 		_sensLabel = new Label { Text = "Camera sensitivity: 2.0x" };
@@ -566,7 +566,7 @@ public partial class PolyTouchControls : CanvasLayer
 			MaxValue = 5.0,
 			Step = 0.1,
 			Value = 2.0,
-			CustomMinimumSize = new Vector2(0f, 48f)
+			CustomMinimumSize = new Vector2(0f, 40f)
 		};
 		_sensSlider.ValueChanged += (value) =>
 		{
@@ -597,7 +597,7 @@ public partial class PolyTouchControls : CanvasLayer
 		Button saveButton = new Button
 		{
 			Text = "Save changes",
-			CustomMinimumSize = new Vector2(0f, 90f)
+			CustomMinimumSize = new Vector2(0f, 64f)
 		};
 		saveButton.Pressed += SaveSettings;
 		box.AddChild(saveButton);
