@@ -68,7 +68,7 @@ public partial class PolyTouchControls : CanvasLayer
 	private readonly List<CircleBtn> _customBtns = new();
 	private readonly List<Key> _customKeys = new();
 	private HBoxContainer _hotbarRow;
-	private Button _kbdBtn, _menuBtn, _chatBtn;
+	private Button _menuBtn, _chatBtn;
 	private Label _fpsLabel, _sensLabel;
 	private PanelContainer _launcher, _settings;
 	private HBoxContainer _menuBar;
@@ -121,9 +121,6 @@ public partial class PolyTouchControls : CanvasLayer
 		_eBtn.MouseFilter = Control.MouseFilterEnum.Ignore;
 		_root.AddChild(_eBtn);
 
-		_kbdBtn = new Button { Text = "⌨", CustomMinimumSize = new Vector2(44f, 36f) };
-		_kbdBtn.Pressed += () => { _settings.Visible = true; };
-		_root.AddChild(_kbdBtn);
 
 		// Top-left Menu and Chat buttons so they are always accessible on iOS
 		// even if CoreUIRoot's own buttons are hidden or not yet active.
@@ -928,7 +925,6 @@ public partial class PolyTouchControls : CanvasLayer
 		_jumpBtn.Position = new Vector2(right - 96f, bottom - 96f);
 		_sprintBtn.Position = new Vector2(right - 180f, bottom - 150f);
 		_eBtn.Position = new Vector2(right - 96f, bottom - 190f);
-		_kbdBtn.Position = new Vector2(right - 60f, top + 16f);
 		_fpsLabel.Position = new Vector2((viewportSize.X * 0.5f) - 40f, top + 12f);
 		_hotbarRow.Position = new Vector2((viewportSize.X - 144f) * 0.5f, bottom - 62f);
 
