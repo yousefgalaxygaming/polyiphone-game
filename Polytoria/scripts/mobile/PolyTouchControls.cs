@@ -124,9 +124,10 @@ public partial class PolyTouchControls : CanvasLayer
 
 		// Top-left Menu and Chat buttons so they are always accessible on iOS
 		// even if CoreUIRoot's own buttons are hidden or not yet active.
-		_menuBtn = new Button { Text = "Menu", CustomMinimumSize = new Vector2(48f, 48f), FocusMode = Control.FocusModeEnum.None };
+		_menuBtn = new Button { Text = "", TooltipText = "Menu", CustomMinimumSize = new Vector2(48f, 48f), FocusMode = Control.FocusModeEnum.None };
 		StyleRoundButton(_menuBtn, new Color(0.16f, 0.62f, 0.93f, 1f));
 		_menuBtn.Pressed += OnMenuPressed;
+		_menuBtn.AddChild(new MenuPIcon());
 		_root.AddChild(_menuBtn);
 
 		_chatBtn = new Button
@@ -1228,6 +1229,48 @@ public partial class PolyTouchControls : CanvasLayer
 			Input.ActionPress(action, Mathf.Clamp(strength, 0f, 1f));
 		else if (Input.IsActionPressed(action))
 			Input.ActionRelease(action);
+	}
+
+	// Our own picture for the Menu button, drawn in code from the project owner's
+	// sketch: a bold letter P with three short lines inside its round part.
+	private partial class MenuPIcon : Control
+	{
+		public MenuPIcon()
+		{
+			MouseFilter = Control.MouseFilterEnum.Ignore;
+			SetAnchorsPreset(Control.LayoutPreset.FullRect);
+		}
+
+		public override void _Draw()
+		{
+			float u = Mathf.Min(Size.X, Size.Y) / 48f;
+			Vector2 origin = (Size * 0.5f) - (new Vector2(25f, 24f) * u);
+			Color white = new Color(1f, 1f, 1f, 1f);
+
+			// The stem of the P.
+			DrawLine(origin + (new Vector2(15f, 8f) * u), origin + (new Vector2(15f, 40f) * u), white, 8f * u, true);
+
+			// The round part of the P: across the top, a half circle, back along the bottom.
+			Vector2[] bowl = new Vector2[20];
+			bowl[0] = origin + (new Vector2(15f, 12f) * u);
+			bowl[1] = origin + (new Vector2(26f, 12f) * u);
+			for (int i = 0; i <= 14; i++)
+			{
+				float angle = (-Mathf.Pi / 2f) + (Mathf.Pi * i / 14f);
+				bowl[2 + i] = origin + (new Vector2(26f + (9f * Mathf.Cos(angle)), 21f + (9f * Mathf.Sin(angle))) * u);
+			}
+			bowl[17] = origin + (new Vector2(26f, 30f) * u);
+			bowl[18] = origin + (new Vector2(15f, 30f) * u);
+			bowl[19] = bowl[18];
+			DrawPolyline(bowl, white, 8f * u, true);
+
+			// Three short lines inside the round part.
+			for (int i = 0; i < 3; i++)
+			{
+				float y = 18.2f + (i * 2.8f);
+				DrawLine(origin + (new Vector2(22f, y) * u), origin + (new Vector2(28f, y) * u), white, 1.6f * u, true);
+			}
+		}
 	}
 
 	// Our own speech-bubble picture for the Chat button, drawn in code (no image
