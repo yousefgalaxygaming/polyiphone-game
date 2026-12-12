@@ -204,8 +204,8 @@ public partial class PolyTouchControls : CanvasLayer
 			OpenMenu();
 	}
 
-	// The in-game menu: the Settings screen with two buttons at the bottom,
-	// Settings and Leave. Leave asks "Are you sure?" first.
+	// The in-game menu: the Settings screen with a Leave button at the bottom.
+	// Leave asks "Are you sure?" first.
 	private void BuildGameMenu()
 	{
 		_menuBar = new HBoxContainer { Visible = false };
@@ -216,26 +216,15 @@ public partial class PolyTouchControls : CanvasLayer
 		_menuBar.OffsetBottom = -40f;
 		_menuBar.Theme = BigTheme(30);
 		_menuBar.AddThemeConstantOverride("separation", 20);
+		_menuBar.Alignment = BoxContainer.AlignmentMode.Center;
 		_root.AddChild(_menuBar);
 
-		Button settingsMenuButton = new Button
-		{
-			Text = "Settings",
-			SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-			CustomMinimumSize = new Vector2(0f, 90f)
-		};
-		settingsMenuButton.Pressed += () =>
-		{
-			_confirm.Visible = false;
-			_settings.Visible = true;
-		};
-		_menuBar.AddChild(settingsMenuButton);
-
+		// Only the Leave button sits in the bar (in the middle). The Settings screen
+		// itself is the default screen of the menu, so it needs no button.
 		Button leaveMenuButton = new Button
 		{
 			Text = "Leave",
-			SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-			CustomMinimumSize = new Vector2(0f, 90f)
+			CustomMinimumSize = new Vector2(420f, 90f)
 		};
 		leaveMenuButton.Pressed += () => { _confirm.Visible = true; };
 		_menuBar.AddChild(leaveMenuButton);
