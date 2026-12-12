@@ -131,13 +131,15 @@ public partial class PolyTouchControls : CanvasLayer
 
 		_chatBtn = new Button
 		{
-			Text = "Chat",
+			Text = "",
+			TooltipText = "Chat",
 			CustomMinimumSize = new Vector2(48f, 48f),
 			FocusMode = Control.FocusModeEnum.None,
 			ToggleMode = true
 		};
 		StyleRoundButton(_chatBtn, new Color(0.16f, 0.62f, 0.93f, 1f));
 		_chatBtn.Pressed += OnChatPressed;
+		_chatBtn.AddChild(new ChatBubbleIcon());
 		_root.AddChild(_chatBtn);
 
 		_fpsLabel = new Label { Visible = false };
@@ -1226,6 +1228,42 @@ public partial class PolyTouchControls : CanvasLayer
 			Input.ActionPress(action, Mathf.Clamp(strength, 0f, 1f));
 		else if (Input.IsActionPressed(action))
 			Input.ActionRelease(action);
+	}
+
+	// Our own speech-bubble picture for the Chat button, drawn in code (no image
+	// file and no emoji): a white rounded bubble with a small tail and three dots.
+	private partial class ChatBubbleIcon : Control
+	{
+		public ChatBubbleIcon()
+		{
+			MouseFilter = Control.MouseFilterEnum.Ignore;
+			SetAnchorsPreset(Control.LayoutPreset.FullRect);
+		}
+
+		public override void _Draw()
+		{
+			Vector2 c = Size * 0.5f;
+			float u = Mathf.Min(Size.X, Size.Y) / 48f;
+			Color white = new Color(1f, 1f, 1f, 1f);
+			Color dark = new Color(0.06f, 0.06f, 0.07f, 1f);
+
+			StyleBoxFlat bubble = new StyleBoxFlat { BgColor = white };
+			bubble.SetCornerRadiusAll((int)(9f * u));
+			DrawStyleBox(bubble, new Rect2(c.X - (14f * u), c.Y - (13f * u), 28f * u, 21f * u));
+
+			DrawColoredPolygon(
+				new[]
+				{
+					new Vector2(c.X - (8f * u), c.Y + (6f * u)),
+					new Vector2(c.X - (9f * u), c.Y + (15f * u)),
+					new Vector2(c.X + (2f * u), c.Y + (6f * u))
+				},
+				white
+			);
+
+			for (int i = -1; i <= 1; i++)
+				DrawCircle(new Vector2(c.X + (i * 7f * u), c.Y - (2.5f * u)), 2.4f * u, dark);
+		}
 	}
 
 	private partial class CircleDraw : Control
