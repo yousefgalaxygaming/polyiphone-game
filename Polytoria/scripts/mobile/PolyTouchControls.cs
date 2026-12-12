@@ -1231,44 +1231,34 @@ public partial class PolyTouchControls : CanvasLayer
 			Input.ActionRelease(action);
 	}
 
-	// Our own picture for the Menu button, drawn in code from the project owner's
-	// sketch: a bold letter P with three short lines inside its round part.
-	private partial class MenuPIcon : Control
+	// Our own picture for the Menu button: the same bold letter P as the app icon,
+	// with three small lines inside its round part. The picture is stored inside
+	// the code as text, so no extra file is needed.
+	private partial class MenuPIcon : TextureRect
 	{
+		private const string PngBase64 = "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";
+
 		public MenuPIcon()
 		{
 			MouseFilter = Control.MouseFilterEnum.Ignore;
 			SetAnchorsPreset(Control.LayoutPreset.FullRect);
-		}
+			OffsetLeft = 4f;
+			OffsetTop = 4f;
+			OffsetRight = -4f;
+			OffsetBottom = -4f;
+			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
+			StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+			TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
 
-		public override void _Draw()
-		{
-			float u = Mathf.Min(Size.X, Size.Y) / 48f;
-			Vector2 origin = (Size * 0.5f) - (new Vector2(25f, 24f) * u);
-			Color white = new Color(1f, 1f, 1f, 1f);
-
-			// The stem of the P.
-			DrawLine(origin + (new Vector2(15f, 8f) * u), origin + (new Vector2(15f, 40f) * u), white, 8f * u, true);
-
-			// The round part of the P: across the top, a half circle, back along the bottom.
-			Vector2[] bowl = new Vector2[20];
-			bowl[0] = origin + (new Vector2(15f, 12f) * u);
-			bowl[1] = origin + (new Vector2(26f, 12f) * u);
-			for (int i = 0; i <= 14; i++)
+			try
 			{
-				float angle = (-Mathf.Pi / 2f) + (Mathf.Pi * i / 14f);
-				bowl[2 + i] = origin + (new Vector2(26f + (9f * Mathf.Cos(angle)), 21f + (9f * Mathf.Sin(angle))) * u);
+				Image image = new Image();
+				if (image.LoadPngFromBuffer(Convert.FromBase64String(PngBase64)) == Error.Ok)
+					Texture = ImageTexture.CreateFromImage(image);
 			}
-			bowl[17] = origin + (new Vector2(26f, 30f) * u);
-			bowl[18] = origin + (new Vector2(15f, 30f) * u);
-			bowl[19] = bowl[18];
-			DrawPolyline(bowl, white, 8f * u, true);
-
-			// Three short lines inside the round part.
-			for (int i = 0; i < 3; i++)
+			catch (Exception e)
 			{
-				float y = 18.2f + (i * 2.8f);
-				DrawLine(origin + (new Vector2(22f, y) * u), origin + (new Vector2(28f, y) * u), white, 1.6f * u, true);
+				GD.PrintErr("polyiphone: menu icon failed to load: " + e.Message);
 			}
 		}
 	}
