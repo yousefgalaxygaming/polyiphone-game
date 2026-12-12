@@ -71,6 +71,9 @@ public partial class PolyTouchControls : CanvasLayer
 	private Button _kbdBtn, _menuBtn, _chatBtn;
 	private Label _fpsLabel, _sensLabel;
 	private PanelContainer _launcher, _settings;
+	private HBoxContainer _menuBar;
+	private PanelContainer _confirm;
+	private bool _menuOpen;
 	private VBoxContainer _clientBox, _controlsBox;
 
 	private int _moveIdx = -1, _lookIdx = -1, _jumpIdx = -1, _eIdx = -1;
@@ -160,6 +163,9 @@ public partial class PolyTouchControls : CanvasLayer
 
 		BuildLauncher();
 		BuildSettings();
+		BuildGameMenu();
+		// Keep the Menu button on top so it can also close the menu.
+		_root.MoveChild(_menuBtn, -1);
 		LayoutHud();
 		GetViewport().SizeChanged += LayoutHud;
 	}
@@ -189,36 +195,161 @@ public partial class PolyTouchControls : CanvasLayer
 
 	private void OnMenuPressed()
 	{
+		if (_menuOpen)
+			CloseMenu();
+		else
+			OpenMenu();
+	}
+
+	// The in-game menu: the Settings screen with two buttons at the bottom,
+	// Settings and Leave. Leave asks "Are you sure?" first.
+	private void BuildGameMenu()
+	{
+		_menuBar = new HBoxContainer { Visible = false };
+		_menuBar.SetAnchorsPreset(Control.LayoutPreset.BottomWide);
+		_menuBar.OffsetLeft = 60f;
+		_menuBar.OffsetRight = -60f;
+		_menuBar.OffsetTop = -140f;
+		_menuBar.OffsetBottom = -40f;
+		_menuBar.Theme = BigTheme(30);
+		_menuBar.AddThemeConstantOverride("separation", 20);
+		_root.AddChild(_menuBar);
+
+		Button settingsMenuButton = new Button
+		{
+			Text = "Settings",
+			SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+			CustomMinimumSize = new Vector2(0f, 90f)
+		};
+		settingsMenuButton.Pressed += () =>
+		{
+			_confirm.Visible = false;
+			_settings.Visible = true;
+		};
+		_menuBar.AddChild(settingsMenuButton);
+
+		Button leaveMenuButton = new Button
+		{
+			Text = "Leave",
+			SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+			CustomMinimumSize = new Vector2(0f, 90f)
+		};
+		leaveMenuButton.Pressed += () => { _confirm.Visible = true; };
+		_menuBar.AddChild(leaveMenuButton);
+
+		_confirm = new PanelContainer { Visible = false };
+		_confirm.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+		_confirm.MouseFilter = Control.MouseFilterEnum.Stop;
+		_confirm.AddThemeStyleboxOverride(
+			"panel",
+			new StyleBoxFlat { BgColor = new Color(0f, 0f, 0f, 0.78f) }
+		);
+		_confirm.Theme = BigTheme(32);
+		_root.AddChild(_confirm);
+
+		CenterContainer confirmCenter = new CenterContainer();
+		_confirm.AddChild(confirmCenter);
+
+		PanelContainer card = new PanelContainer();
+		StyleBoxFlat cardBox = new StyleBoxFlat { BgColor = new Color(0.071f, 0.075f, 0.094f, 1f) };
+		cardBox.SetCornerRadiusAll(18);
+		cardBox.SetContentMarginAll(36f);
+		card.AddThemeStyleboxOverride("panel", cardBox);
+		confirmCenter.AddChild(card);
+
+		VBoxContainer cardBoxLayout = new VBoxContainer { CustomMinimumSize = new Vector2(760f, 0f) };
+		cardBoxLayout.AddThemeConstantOverride("separation", 30);
+		card.AddChild(cardBoxLayout);
+
+		cardBoxLayout.AddChild(new Label
+		{
+			Text = "Are you sure you want to leave the game?",
+			HorizontalAlignment = HorizontalAlignment.Center,
+			AutowrapMode = TextServer.AutowrapMode.WordSmart
+		});
+
+		HBoxContainer answers = new HBoxContainer();
+		answers.AddThemeConstantOverride("separation", 20);
+		cardBoxLayout.AddChild(answers);
+
+		Button leaveButton = new Button
+		{
+			Text = "Leave",
+			SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+			CustomMinimumSize = new Vector2(0f, 90f)
+		};
+		leaveButton.Pressed += LeaveGameToWebsite;
+		answers.AddChild(leaveButton);
+
+		Button stayButton = new Button
+		{
+			Text = "Don't leave",
+			SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+			CustomMinimumSize = new Vector2(0f, 90f)
+		};
+		stayButton.Pressed += CloseMenu;
+		answers.AddChild(stayButton);
+
+		// If the Settings screen is closed some other way (its back arrow), close
+		// the whole menu with it.
+		_settings.VisibilityChanged += () =>
+		{
+			if (!_settings.Visible && _menuOpen)
+				CloseMenu();
+		};
+	}
+
+	private void OpenMenu()
+	{
 		try
 		{
 			Polytoria.Client.UI.CoreUIRoot ui = Polytoria.Client.UI.CoreUIRoot.Singleton;
-			if (ui != null && GodotObject.IsInstanceValid(ui) && ui.GameMenu != null && GodotObject.IsInstanceValid(ui.GameMenu))
-			{
-				// Same calls the game's own menu button makes.
-				if (ui.GameMenu.IsShowing)
-					ui.GameMenu.HideMenu();
-				else
-					ui.GameMenu.ShowMenu();
-				return;
-			}
+			if (ui != null && GodotObject.IsInstanceValid(ui) && ui.GameMenu != null
+				&& GodotObject.IsInstanceValid(ui.GameMenu) && ui.GameMenu.IsShowing)
+				ui.GameMenu.HideMenu();
+		}
+		catch (Exception)
+		{
+			// The game's own menu is not available; nothing to close.
+		}
+
+		_menuOpen = true;
+		_confirm.Visible = false;
+		_menuBar.Visible = true;
+		_settings.Visible = true;
+		Input.MouseMode = Input.MouseModeEnum.Visible;
+	}
+
+	private void CloseMenu()
+	{
+		_menuOpen = false;
+		_confirm.Visible = false;
+		_menuBar.Visible = false;
+		_settings.Visible = false;
+	}
+
+	// Leave: stop the running game, then open Polytoria's website in the in-app
+	// browser (with its Close, Back and Forward buttons). The game's own Leave
+	// call would quit the whole app on iOS, so it is not used here.
+	private void LeaveGameToWebsite()
+	{
+		CloseMenu();
+
+		try
+		{
+			// Same call the app makes at startup: replace the running game with a
+			// fresh client that is not started.
+			Polytoria.Shared.Globals.Singleton.SwitchEntry(Polytoria.Shared.Globals.AppEntryEnum.Client);
 		}
 		catch (Exception e)
 		{
-			GD.PrintErr("polyiphone: menu button failed: " + e.Message);
+			GD.PrintErr("polyiphone: leaving the game failed: " + e.Message);
 		}
 
-		// No game yet: fall back to the launcher/settings overlay.
-		if (_settings != null && _settings.Visible)
-		{
-			_settings.Visible = false;
-			return;
-		}
-
-		if (_launcher != null)
-		{
-			_launcher.Visible = !_launcher.Visible;
-			Input.MouseMode = Input.MouseModeEnum.Visible;
-		}
+		_syncedService = null;
+		_launcher.Visible = true;
+		Input.MouseMode = Input.MouseModeEnum.Visible;
+		OpenWeb();
 	}
 
 	private void OnChatPressed()
@@ -248,26 +379,37 @@ public partial class PolyTouchControls : CanvasLayer
 		}
 	}
 
-	// Our Menu and Chat buttons are a backup. Hide them whenever the game is
-	// showing its own Polytoria menu and Chat buttons, so there is never a double set.
+	// Our Menu button replaces the game's own menu button (the game's one is made
+	// invisible and untouchable, but stays in place so the other buttons keep their
+	// layout). Our Chat button is only a backup: it hides whenever the game shows
+	// its own Chat button.
 	private void SyncGameButtons()
 	{
-		bool gameButtonsShown = false;
+		bool gameChatShown = false;
 
 		try
 		{
 			Polytoria.Client.UI.CoreUIRoot ui = Polytoria.Client.UI.CoreUIRoot.Singleton;
-			gameButtonsShown = ui != null && GodotObject.IsInstanceValid(ui)
-				&& ui.MenuButton != null && GodotObject.IsInstanceValid(ui.MenuButton)
-				&& ui.MenuButton.IsVisibleInTree();
+			if (ui != null && GodotObject.IsInstanceValid(ui))
+			{
+				if (ui.MenuButton != null && GodotObject.IsInstanceValid(ui.MenuButton))
+				{
+					ui.MenuButton.Modulate = new Color(1f, 1f, 1f, 0f);
+					ui.MenuButton.MouseFilter = Control.MouseFilterEnum.Ignore;
+				}
+
+				gameChatShown = ui.ChatButton != null && GodotObject.IsInstanceValid(ui.ChatButton)
+					&& ui.ChatButton.IsVisibleInTree();
+			}
 		}
 		catch (Exception)
 		{
-			gameButtonsShown = false;
+			gameChatShown = false;
 		}
 
-		_menuBtn.Visible = !gameButtonsShown;
-		_chatBtn.Visible = !gameButtonsShown;
+		bool inGame = !_launcher.Visible;
+		_menuBtn.Visible = inGame;
+		_chatBtn.Visible = inGame && !gameChatShown;
 	}
 
 	private void BuildLauncher()
