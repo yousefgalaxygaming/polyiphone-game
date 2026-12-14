@@ -81,7 +81,7 @@ jobs:
 
           REPL = {
               # --- project / bundle -------------------------------------------------
-              "$name": "polyiphone",
+              "$name": "PolyiPhone",
               "$binary": "godot_apple_embedded",
               "$bundle_identifier": "com.yousef.polyiphone",
               "$short_version": "1.0",
