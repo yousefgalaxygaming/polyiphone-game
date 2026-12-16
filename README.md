@@ -1,6 +1,6 @@
-# polyiphone
+# PolyiPhone
 
-**polyiphone is an unofficial app that brings Polytoria to iPhone and iPad.**
+**PolyiPhone is an unofficial app that brings Polytoria to iPhone and iPad.**
 
 [Polytoria](https://polytoria.com) is a free online platform where people build
 and play 3D games. Its game client is open source and made for computers.
