@@ -1,17 +1,42 @@
 # polyiphone
 
-An unofficial, community-made iOS and iPadOS port of the open-source
-[Polytoria](https://polytoria.com) Godot client, built so Polytoria can run
-natively on ARM64 iPhones and iPads, without emulators or desktop translation
-layers.
+**polyiphone is an unofficial app that brings Polytoria to iPhone and iPad.**
+
+[Polytoria](https://polytoria.com) is a free online platform where people build
+and play 3D games. Its game client is open source and made for computers.
+polyiphone takes that open-source client and builds it as a real iOS app
+(native ARM64, no emulator), with touch controls made for a phone or tablet.
 
 > **Status: early beta, work in progress.** The app builds, opens, shows its
-> launcher and signs you in through an in-app browser. Joining a game does not
-> work yet. See [Current status](#current-status).
+> launcher and signs you in through an in-app browser. **Joining a game does not
+> work yet.** See [Current status](#current-status).
 
 > **Not affiliated with Polytoria.** polyiphone is an independent fan project.
 > It is not made, endorsed or supported by Polytoria. Polytoria's name, logos
 > and other brand assets belong to them and are not part of this repository.
+
+## What is polyiphone?
+
+- **What it is:** a community-made iOS and iPadOS app, built from Polytoria's
+  public Godot client, with its own launcher, in-app browser, touch controls
+  and settings.
+- **Who it is for:** people who want to play Polytoria on an iPhone or iPad and
+  are happy to install an unsigned app themselves (sideloading).
+- **What it is not:** it is not an official Polytoria app, it is not on the App
+  Store, and it does not bypass Polytoria's login or servers. Playing needs
+  details that only Polytoria can provide (see below).
+- **Where it is today:** you can install it, open it, sign in and change
+  settings. You cannot play yet.
+
+## At a glance
+
+| | |
+| --- | --- |
+| Platform | iOS 15+ and iPadOS, ARM64 (landscape) |
+| Based on | The open-source Polytoria client (Godot 4.7.2, C# / .NET 10) |
+| Install | Sideload the unsigned IPA from [Releases](../../releases) |
+| Maker | A community fan project, unofficial |
+| Stage | Early beta, joining games not working yet |
 
 ## Features
 
@@ -26,13 +51,14 @@ layers.
   two-finger pinch to zoom (zoom all the way in for first person), Jump,
   Sprint and Interact buttons, a three-slot hotbar and extra key buttons
   (F, Q, R, C).
-- **In-game menu.** The Menu button opens the Settings screen with **Settings**
-  and **Leave** buttons at the bottom. Leave asks "Are you sure you want to
-  leave the game?" and then returns you to Polytoria's website in the in-app
-  browser.
+- **In-game menu.** The round **Menu** button (a bold **P** with three lines)
+  opens the Settings screen, with a **Leave** button at the bottom. Tap Menu
+  again to close it. Leave asks "Are you sure you want to leave the game?" and
+  then returns you to Polytoria's website in the in-app browser. There is also
+  a chat button. These are not tested in a real game yet.
 - **Settings.** 3D render scale (50% / 75% / 100%), max FPS (30 / 60 / 120 /
-  144), a live FPS overlay and camera sensitivity, with a **Save changes**
-  button.
+  144), an **FPS counter** switch and camera sensitivity, with a **Save
+  changes** button. Your choices are remembered after you restart the app.
 - **Native ARM64.** Built for iOS (arm64) with .NET 10 NativeAOT, Godot 4.7.2
   and Xcode.
 
